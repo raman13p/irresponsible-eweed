@@ -363,7 +363,7 @@ const PRESETS={
  fbi:{label:'FBI Crackdown',note:'The FBI keeps finding stashes.',heat:'spicy',fbi:true}};
 const BASE={visibility:'local',lead:2,heat:'spicy',demand:'spike',weeks:42,secs:20,hold:.5,back:1,bots:'mixed'};
 const MATES={mixed:{theta:.25,alpha:.3,beta:.4,S:12,track:true},smart:{theta:.15,alpha:.2,beta:.5,S:10,track:true},panic:{theta:.7,alpha:.7,beta:.03,S:18}};
-const OCCASIONS=[['Halloween week','TRICK OR TREAT!'],['New Year','HAPPY NEW YEAR!'],['Diwali','HAPPY DIWALI!'],['Holi','HAPPY HOLI!'],['Fest week','FEST WEEK!'],['Exam results','RESULTS ARE OUT!'],['Placement week','PLACEMENTS!'],['A long weekend','LONG WEEKEND!'],['4/20','HAPPY 4/20!'],['A viral reel','GONE VIRAL!']];
+const OCCASIONS=[['Diwali','HAPPY DIWALI!'],['Halloween week','TRICK OR TREAT!'],['4/20','HAPPY 4/20!'],['New Year','HAPPY NEW YEAR!'],['Holi','HAPPY HOLI!'],['Placements over','PLACEMENTS ARE OVER!'],['Summer internship placements over','SUMMERS ARE SORTED!'],['Midterms over','MIDTERMS ARE OVER!'],['End terms over','END TERMS ARE OVER!'],['Fest week','FEST WEEK!']];
 const SHAPES={flash:[2.6],wave:[1.5,2.2,1.5],plateau:[1.7,1.7,1.7,1.7],double:[2.3,1,2],hangover:[2.5,.5,.5]};
 let SPIKES=[];
 function makeDemand(seed,kind){
@@ -551,7 +551,9 @@ function openWeek(T,w,EV){
   T.week=w;T.news=[];T.bonus=0;
   applyEvents(T,w,EV);
   T.t.forEach((t,i)=>{
-    t.offRun=t.jail>0||t.hosp>0?(t.offRun||0)+1:0;
+    const was=t.offRun||0;t.offRun=t.jail>0||t.hosp>0?was+1:0;
+    if(t.jail>0)t.inJail=true;
+    if(was>0&&t.offRun===0){T.news.push({type:'free',tier:i,major:false,bad:false,line:t.inJail?`${TIERS[i].name} walked out of jail and is back in business.`:`${TIERS[i].name} is out of hospital and back in business.`,jail:!!t.inJail});t.inJail=false}
     if(t.offRun===2)T.news.push({type:'standin',tier:i,major:false,bad:true,line:i===0?`A rival dealer popped up and took 40% of ${TIERS[0].name}'s customers. A temporary runner is moving half the stock at $1 a bag.`:`${TIERS[i].name} is still out, so a temporary runner stepped in. Half speed, $1 a bag.`});
   });
   const d=Math.max(0,baseDemand(w)+T.bonus+T.dem.filter(m=>w<m.until).reduce((a,m)=>a+m.delta,0));T.demand.push(d);
@@ -627,7 +629,7 @@ function newGame(){
   EVH=teamMode?Object.fromEntries(Object.keys(HEAT).map(h=>[h,makeEvents(roomSeed,h)])):{};
   botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,{},p)}return{name,cost:B.cost}});
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
-  played={};lastReview=null;week=5;done=false;lastMoment=0;cleanRun=0;paused=false;busy=false;queue=[];logRows=[];tab='Order';
+  played={};lastReview=null;week=5;done=false;lastMoment=0;lastSurprise=0;cleanRun=0;paused=false;busy=false;queue=[];logRows=[];tab='Order';
   $('pause').textContent='Pause';$('comic').hidden=true;
   $('roleTitle').textContent=TIERS[me].role;
   say('Scanner quiet. Too quiet.');
@@ -640,6 +642,7 @@ function momentChecks(){
   if(rush)moment('Rush week. Stay smooth.',true);
   else if(T.news.some(n=>n.type==='lucky'&&n.tier===me))moment('Found bags. Nice.');
   else if(cleanRun===6)moment('Six weeks with no backlog!');
+  else surprise();
 }
 function startWeek(){
   remain=WEEK_SECS;busy=false;
@@ -694,18 +697,38 @@ function pump(){
 }
 let lastMoment=0,cleanRun=0,clipStop=0;
 let clipOn=false,clipReady=false;
+const SNOOP='assets/moment-clip.mp3',TRACKS=['assets/tracks/write-this-down.mp3','assets/tracks/write-this-down-remix.mp3','assets/tracks/still-dre.mp3','assets/tracks/first-main-road.m4a'];
+const CAMEOS=['fifty','fifty2','tupac','duo','icecube','wiz'].map(x=>`assets/cameos/${x}.jpg`);
+const pick1=a=>a[Math.floor(Math.random()*a.length)];
+let lastSurprise=0,lastTrack='';
+function playTrack(src,ms){
+  if(!soundOn)return;
+  clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;clip.volume=.9;
+  if(!clip.src.endsWith(src))clip.src=src;
+  clip.currentTime=0;clip.play().catch(()=>endClip());clipStop=setTimeout(endClip,ms);
+}
+function showCameo(img,line,ms=11000){
+  const m=$('cameo');m.querySelector('img').src=img;$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},ms);
+}
+function surprise(){
+  /* the extra songs are a treat: about one big event in three, with a gap between them */
+  const n=T.news.find(x=>['free','arrest','shot','fbi'].includes(x.type));
+  if(!n||clipOn||(lastSurprise&&week-lastSurprise<4)||Math.random()>.35)return;
+  lastSurprise=week;
+  const src=pick1(TRACKS.filter(x=>x!==lastTrack));lastTrack=src;
+  if(n.type==='free'&&n.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',15000);
+  playTrack(src,18000);
+}
 function endClip(){
   clearTimeout(clipStop);if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;
   if(soundOn){bus.gain.value=.55;nextT=ac.currentTime+.05;music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false})}
 }
 function moment(line,big=false){
-  /* big moment: guest photo slides in. If sound is on, background stops and the song plays for 11 seconds */
+  /* Snoop moment: the photo slides in, background stops and the song plays for 11 seconds */
   if(!big&&lastMoment&&week-lastMoment<3)return;
   lastMoment=week;
-  const m=$('cameo');$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},11000);
-  if(!soundOn)return;
-  clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;clip.volume=.9;clip.currentTime=0;
-  clip.play().catch(()=>endClip());clipStop=setTimeout(endClip,11000);
+  showCameo('assets/guest.jpg',line);
+  playTrack(SNOOP,11000);
 }
 function sting(type){
   if(!soundOn||type==='fourtwenty')return;
