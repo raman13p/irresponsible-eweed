@@ -58,6 +58,16 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .dashform details{grid-column:1/-1}
 .dashform details>summary{cursor:pointer;font-weight:700;padding:4px 0}
 .more{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-top:8px}
+#cameo{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:40;width:210px;background:#fff;padding:6px 6px 8px;box-shadow:4px 5px 0 #0005;transform:rotate(3deg);animation:popin .35s cubic-bezier(.2,1.6,.4,1)}
+#cameo img{display:block;width:100%;height:auto}
+#cameo p{margin:6px 2px 0;font:400 18px/1.1 var(--display);letter-spacing:.04em;color:var(--ink);text-align:center}
+@keyframes popin{from{transform:translateY(120%) rotate(12deg)}}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.ctl label{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:13px}
+.ctl input,.ctl select{padding:7px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.ctlrow{display:flex;flex-wrap:wrap;gap:8px}
+.btn.danger{background:var(--siren)}
+.pausebanner{background:#FBF19D;padding:8px 12px;font-weight:800;text-align:center}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;padding:8px}
 .kpi{background:var(--paper);padding:7px 9px}
 .kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
@@ -280,6 +290,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
   <div class="game" id="gameView">
     <div class="left">
       <section id="lobby" class="dashcard" hidden aria-label="Team lobby"></section>
+      <div class="pausebanner" id="pausedNote" hidden>Game paused by the host</div>
       <div id="board"></div>
       <div id="statusbar" role="status">Place your order</div>
       <section class="mc" aria-label="Doggy Kush, your host"><div class="mcdog" id="mcDog"></div><p class="mcline"><b>Doggy Kush</b><span id="mcLine">Welcome to the supply chain, baby. Keep it moving.</span></p></section>
@@ -310,6 +321,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 </div>
 
 <div id="comic" hidden></div>
+<aside id="cameo" hidden aria-live="polite"><img src="assets/guest.jpg" alt="Special guest"><p id="cameoLine"></p></aside>
 <div id="authBox" class="modal" hidden></div>
 
 <script>
@@ -435,7 +447,23 @@ function makeEvents(seed,heat){
 }
 function baseDemand(w){return DEM[w]}
 function makeTeam(){return{week:0,demand:[],cost:[],lost:0,shrink:0,dem:[],news:[],seized:{},t:[0,1,2,3].map(()=>({inv:12,back:0,ordPipe:Array(LEAD).fill(4),shipPipe:Array(LEAD).fill(4),forecast:4,incoming:4,jail:0,hosp:0,rookie:0,fine:0,hold:0,broke:0,holdC:0,backC:0,fineC:0,posH:[],orders:[],inH:[],shipIn:[],shipOut:[],invH:[],backH:[],costH:[]}))}}
+let CHANGES=[],EVH={},liveHeat='spicy';
+const NICE={none:'none',chill:'chill',spicy:'spicy',narcos:'Full Narcos',local:'local only',pos:'shared sales data',full:'full visibility',mixed:'average',smart:'disciplined',panic:'panicky'};
+function applyChanges(T,w){
+  for(const [wk,key,val] of CHANGES){
+    if(wk!==w)continue;
+    let line='';
+    if(key==='hold_cost'){HOLD=+val;line=`Host set holding cost to $${HOLD.toFixed(2)} a bag.`}
+    if(key==='back_cost'){BACK=+val;line=`Host set backlog cost to $${BACK.toFixed(2)} a bag.`}
+    if(key==='heat'){liveHeat=val;line=`Host changed police heat to ${NICE[val]}.`}
+    if(key==='visibility'){cfg.visibility=val;line=`Host changed information to ${NICE[val]}.`}
+    if(key==='bots'){MATE=MATES[val]||MATE;line=`Host changed bots to ${NICE[val]}.`}
+    if(key==='spike'){T.dem.push({delta:+val,until:w+3});T.news.push({type:'fourtwenty',tier:0,major:true,bad:false,big:'SURPRISE RUSH!',title:'The host just dropped a rush',body:'Demand jumps for the next three weeks.'});continue}
+    T.news.push({type:'host',major:false,bad:false,line});
+  }
+}
 function applyEvents(T,w,EV){
+  if(T.live){applyChanges(T,w);EV=EVH[liveHeat]||EV}
   for(const e of EV[w]||[]){
     const n={type:e.type,tier:e.tier,major:true,bad:true};
     if(e.type==='seize'){
@@ -563,13 +591,22 @@ function newGame(){
   cfg=practice?{...BASE,...PRESETS[practice]}:{...roomCfg};
   LAST=cfg.weeks;HOLD=+cfg.hold;BACK=+cfg.back;WEEK_SECS=cfg.secs;LEAD=cfg.lead;heat=cfg.heat;MATE=MATES[cfg.bots]||MATES.mixed;
   DEM=makeDemand(roomSeed,cfg.demand);EV=makeEvents(roomSeed,heat);T=makeTeam();
+  EVH=teamMode?Object.fromEntries(Object.keys(HEAT).map(h=>[h,makeEvents(roomSeed,h)])):{};
   botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,{},p)}return{name,cost:B.cost}});
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
-  played={};lastReview=null;week=5;done=false;paused=false;busy=false;queue=[];logRows=[];tab='Order';
+  played={};lastReview=null;week=5;done=false;lastMoment=0;cleanRun=0;paused=false;busy=false;queue=[];logRows=[];tab='Order';
   $('pause').textContent='Pause';$('comic').hidden=true;
   $('roleTitle').textContent=TIERS[me].role;
   say('Scanner quiet. Too quiet.');
   openWeek(T,week,EV);startWeek();
+}
+let replaying=false;
+function momentChecks(){
+  const t=T.t[me],rush=T.news.find(n=>n.type==='fourtwenty');
+  cleanRun=t.back===0?cleanRun+1:0;
+  if(rush)moment('Rush week. Stay smooth.');
+  else if(T.news.some(n=>n.type==='lucky'&&n.tier===me))moment('Found bags. Nice.');
+  else if(cleanRun===6)moment('Six weeks with no backlog!');
 }
 function startWeek(){
   remain=WEEK_SECS;busy=false;
@@ -579,6 +616,7 @@ function startWeek(){
     if(n.major)queue.push(n);
   }
   render();mcSay();showNext();
+  if(!replaying)momentChecks();
   if(teamMode&&isLocked()&&!submitted)submitTeam();
 }
 const CAPS={seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
@@ -588,7 +626,7 @@ function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week
 
 /* ---------- sound: original beat, synthesized in the browser ---------- */
 let ac,bus,noiseBuf,soundOn=false,soundWanted=load('mj_sound')!=='off',step=0,nextT=0;
-const clip=new Audio('assets/420-clip.mp3');clip.preload='none';clip.volume=.9;
+const clip=new Audio('assets/moment-clip.mp3');clip.preload='none';clip.volume=.9;
 const music=new Audio('assets/music.mp3');music.preload='none';music.loop=true;music.volume=.45;let musicOn=false;
 clip.addEventListener('ended',()=>{if(bus)bus.gain.value=soundOn?.55:0;music.volume=.45});
 const SIXTEENTH=60/88/4;
@@ -621,23 +659,30 @@ function pump(){
   if(!soundOn||musicOn)return;
   while(nextT<ac.currentTime+.14){tick(nextT,step++);nextT+=SIXTEENTH}
 }
+let lastMoment=0,cleanRun=0,clipStop=0;
+function moment(line){
+  /* big moment: guest photo slides in, and the clip plays if sound is on */
+  if(week-lastMoment<3&&lastMoment)return;
+  lastMoment=week;
+  const m=$('cameo');$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},7000);
+  if(soundOn){bus.gain.value=.1;music.volume=.08;clip.currentTime=0;clip.play().catch(()=>{bus.gain.value=.55;music.volume=.45});clearTimeout(clipStop);clipStop=setTimeout(()=>{clip.pause();if(soundOn)bus.gain.value=.55;music.volume=.45},11000)}
+}
 function sting(type){
   if(!soundOn)return;
   const t=ac.currentTime+.02;
   if(type==='shot'){noise(t,.35,1,300);tone(160,t,.4,'sawtooth',.5,40)}
   else if(type==='seize'||type==='raid'||type==='arrest'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
-  else if(type==='fourtwenty'){bus.gain.value=.1;music.volume=.08;clip.currentTime=0;clip.play().catch(()=>{bus.gain.value=.55;music.volume=.45})}
   else tone(300,t,.5,'triangle',.28,70);
 }
 
 function showNext(){
-  if(!queue.length){$('comic').hidden=true;return}
+  if(!queue.length){$('comic').hidden=true;if(!done&&!isLocked())$('orderQty')?.focus();return}
   const n=queue.shift(),c=$('comic');
   const caps=CAPS[n.type]||CAPS.trouble,cap=caps[week%caps.length],art=scene(n).replace(/<\/div>$/,`<span class="loopbadge">LOOP</span><div class="vinecap">${cap}</div></div>`);
   sting(n.type);mcSay(n);
-  c.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${n.title}">${art}<div class="panelbody"><h3>${n.title}</h3><p>${n.body}</p><button class="btn" id="dismiss" type="button">${n.type==='done'?'See the damage':'Back to work'}</button></div></div>`;
-  c.hidden=false;$('dismiss').focus();
-  if(teamMode&&n.type!=='done'){const stamp=++comicStamp;setTimeout(()=>{if(stamp===comicStamp&&!c.hidden)showNext()},3500)}
+  c.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${n.title}">${art}<div class="panelbody"><h3>${n.title}</h3><p>${n.body}</p><button class="btn" id="dismiss" type="button">Skip</button></div></div>`;
+  c.hidden=false;
+  const stamp=++comicStamp;setTimeout(()=>{if(stamp===comicStamp&&!c.hidden)showNext()},n.type==='done'?4000:2200);
 }
 function tierHTML(i){
   const t=T.t[i],mine=i===me,cls=t.jail>0?'jail':t.hosp>0?'hosp':'';
@@ -786,10 +831,10 @@ function finishGame(){
   done=true;busy=false;tab='Debrief';saveReview();report();render();
   const place=ranks().findIndex(r=>r.you)+1,who=teamInfo?.name||'Team420';
   queue.push({type:'done',tier:me,title:`${who} finished ${place} of ${BOTS.length+1}`,body:`Team cost: $${money(T.cost.at(-1))}. Police took ${T.lost} bags and shrinkage took ${T.shrink}. Check the debrief for the bullwhip damage.`});
-  showNext();
+  showNext();moment(`Week ${LAST}. That is the game.`);
 }
 function submit(){
-  if(teamMode)return submitTeam();
+  if(teamMode){if(teamInfo?.paused)return;return submitTeam()}
   if(busy||done)return;
   const inp=$('orderQty');let v=parseInt(inp?.value,10);v=Number.isFinite(v)?Math.min(999,Math.max(0,v)):0;
   busy=true;
@@ -805,7 +850,7 @@ function submit(){
 }
 $('board').addEventListener('submit',e=>{e.preventDefault();submit()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab();if(tab==='My Games')historyHTML().then(h=>{historyCache=h;if(tab==='My Games')renderTab()})}});
-$('comic').addEventListener('click',e=>{if(e.target.id==='dismiss'){showNext();if($('comic').hidden&&!done)$('orderQty')?.focus()}});
+$('comic').addEventListener('click',e=>{if(e.target.closest('.panel')){comicStamp++;showNext()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>{newGame();fetchBoard()});
 $('mode').innerHTML=$('homeMode').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}: ${p.note}</option>`).join('');
@@ -817,6 +862,13 @@ $('homeBtn').addEventListener('click',()=>{location.href=location.pathname});
 $('homeJoin').addEventListener('submit',e=>{e.preventDefault();const c=$('homeCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href=inviteURL(c)});
 $('homeCreate').addEventListener('click',goCreate);
 $('homePractice').addEventListener('click',()=>startPractice($('homeMode').value));
+$('dash').addEventListener('change',async e=>{const x=e.target;
+  try{
+    if(x.id==='ctlSecs')await sb('/rest/v1/rpc/host_timer',{method:'POST',body:JSON.stringify({p_code:ctlCode,p_secs:+x.value,p_add:null})});
+    else if(x.dataset.live)await sb('/rest/v1/rpc/host_change',{method:'POST',body:JSON.stringify({p_code:ctlCode,p_key:x.dataset.live,p_value:x.value})});
+    else return;
+    const m=$('ctlMsg');if(m)m.textContent='Saved. Timers apply now, everything else from next week.';
+  }catch(y){const m=$('ctlMsg');if(m)m.textContent=y.message}});
 $('dash').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   try{
     if(f.id==='gameForm'){lastCreated=await sb('/rest/v1/rpc/create_game2',{method:'POST',body:JSON.stringify(readSettings(f))});renderDash();scrollTo(0,0)}
@@ -825,7 +877,14 @@ $('dash').addEventListener('submit',async e=>{e.preventDefault();const f=e.targe
 $('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.dataset.code,a=b.dataset.act;
   if(a==='copy'){const u=inviteURL(c);try{await navigator.clipboard.writeText(u);b.textContent='Copied'}catch{b.textContent=u}return}
   if(a==='csv')return exportCSV(c);
-  if(a==='startall'){await sb('/rest/v1/rpc/start_all_teams',{method:'POST',body:JSON.stringify({p_code:c})});return renderDash()}
+  if(a==='control')return openControl(c);
+  if(a==='ctlback'){ctlCode='';return renderDash()}
+  const post=(n,x)=>sb('/rest/v1/rpc/'+n,{method:'POST',body:JSON.stringify(x)});
+  if(a==='pause'){await post('host_pause',{p_code:ctlCode,p_pause:!b.dataset.paused});return renderControl(false)}
+  if(a==='addtime'){await post('host_timer',{p_code:ctlCode,p_secs:null,p_add:30});return renderControl(false)}
+  if(a==='spike'){await post('host_change',{p_code:ctlCode,p_key:'spike',p_value:'10'});b.textContent='Rush dropped next week';return renderControl(false)}
+  if(a==='end'){if(b.dataset.sure){await post('host_end',{p_code:ctlCode});b.textContent='Game ended';delete b.dataset.sure;return renderControl(false)}b.dataset.sure='1';b.textContent='Click again to end';return}
+  if(a==='startall'){await sb('/rest/v1/rpc/start_all_teams',{method:'POST',body:JSON.stringify({p_code:c})});return ctlCode?renderControl(false):renderDash()}
   if(a==='close'||a==='open'){await sb('/rest/v1/rpc/set_game_status',{method:'POST',body:JSON.stringify({p_code:c,p_status:a==='close'?'closed':'open'})});return renderDash()}
   if(a==='remove'){await sb('/rest/v1/rpc/remove_score',{method:'POST',body:JSON.stringify({p_code:c,p_player:b.dataset.player})});renderDash()}});
 $('mcDog').innerHTML=doggy();
@@ -846,7 +905,7 @@ $('copyLink').addEventListener('click',async e=>{const b=e.currentTarget,url=inv
 setInterval(()=>{
   if(!T||(viewNow!=='game'&&!teamMode))return;
   if(teamMode){
-    if(!teamInfo||teamInfo.status!=='playing'||done)return;
+    if(!teamInfo||teamInfo.status!=='playing'||done||!teamInfo.deadline)return;
     remain=Math.max(0,Math.ceil((Date.parse(teamInfo.deadline)-(Date.now()+skew))/1000));$('time').textContent=remain;
     if(remain<=0){if(!submitted)submitTeam();if(Date.now()-lastTick>2500){lastTick=Date.now();sb('/rest/v1/rpc/tick_team',{method:'POST',body:JSON.stringify({p_team:teamId,p_week:week})}).then(sync).catch(()=>{})}}
     return;
@@ -939,7 +998,7 @@ function connectLive(){
   const sc=document.createElement('script');sc.src='vendor/supabase.js';sc.onload=go;document.head.append(sc);
   setInterval(()=>{if(!document.hidden&&!done)sync()},10000);
 }
-let syncing=false;
+let syncing=false,changeCount=0;
 async function sync(){
   if(!teamId||syncing)return;syncing=true;
   try{
@@ -950,7 +1009,8 @@ async function sync(){
     if(j.status==='lobby')return;
     if(j.status==='done'){if(!done)replayTo(j);return}
     const placed=j.orders.filter(o=>o[0]===j.week).length,humans=j.seats.length;
-    if(j.week!==week||!T.news||!started)replayTo(j);
+    const ck=(j.changes||[]).length;$('pausedNote').hidden=!j.paused;
+    if(j.week!==week||!T.news||!started||ck!==changeCount){changeCount=ck;replayTo(j)}
     else if(submitted)$('statusbar').textContent=`Order in. ${placed} of ${humans} players have ordered.`;
   }catch{}finally{syncing=false}
 }
@@ -958,12 +1018,15 @@ let started=false;
 function replayTo(j){
   started=true;
   const ords={};j.orders.forEach(([w,r,q])=>{(ords[w]=ords[w]||{})[r]=q});
-  const stop=j.status==='done'?LAST+1:j.week;
-  T=makeTeam();queue=[];
+  CHANGES=j.changes||[];cfg={...roomCfg};HOLD=+cfg.hold;BACK=+cfg.back;MATE=MATES[cfg.bots]||MATES.mixed;liveHeat=cfg.heat;
+  const ended=j.status==='done';if(ended)LAST=j.week;
+  const stop=ended?j.week+1:j.week;
+  T=makeTeam();T.live=true;queue=[];replaying=true;
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
   played=ords;
   for(let w=5;w<stop;w++){openWeek(T,w,EV);closeWeek(T,ords[w]||{},MATE)}
-  if(j.status==='done'){week=LAST;submitted=true;return finishGame()}
+  replaying=false;
+  if(ended){week=LAST;submitted=true;return finishGame()}
   week=j.week;openWeek(T,week,EV);submitted=ords[week]?.[me]!=null;logRows.length=Math.min(logRows.length,40);startWeek();report();
 }
 async function submitTeam(){
@@ -1049,6 +1112,7 @@ function readSettings(f){
   return{p_name:g('name')||'Untitled game',p_heat:g('heat'),p_visibility:g('visibility'),p_lead_time:+g('lead_time'),p_demand:g('demand'),p_weeks:+g('weeks'),p_order_secs:cl('order_secs',10,120,20),p_hold_cost:cl('hold_cost',0,10,.5),p_back_cost:cl('back_cost',0,10,1),p_bots:g('bots'),p_require_account:g('require_account')==='true',p_play_style:g('play_style'),p_max_teams:cl('max_teams',1,49,40)};
 }
 async function renderDash(){
+  ctlCode='';
   const d=$('dash');d.innerHTML='<div class="dashcard"><h2>Loading</h2></div>';
   try{
     const uid=session.user.id,rooms=await sb(`/rest/v1/rooms?owner=eq.${uid}&select=*&order=created_at.desc&limit=100`);
@@ -1073,13 +1137,52 @@ function gameCard(r,list,teams=[]){
   const stats=done.length?`<div class="kpis">${[['Finished',done.length],['Average cost',money2(avg)],['Best cost',money2(done[0].team_cost)],['Average fill rate',mean('fill')==null?'-':Math.round(mean('fill')*100)+'%'],['Average bullwhip',mean('bullwhip')==null?'-':mean('bullwhip').toFixed(1)+'x']].map(([l,v])=>`<div class="kpi" style="background:var(--haze-soft)"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`:'';
   const locked=list.length>0||teams.some(t=>t.status!=='lobby');
   return `<article class="dashcard" style="background:var(--paper)"><div class="gamehead"><div><span class="gamecode">${esc(r.code)}</span> <b>${esc(r.name||'Untitled game')}</b></div><div class="authrow">
-    <a class="btn alt" href="${esc(inviteURL(r.code))}">Play</a><button class="btn alt" type="button" data-act="copy" data-code="${esc(r.code)}">Copy invite link</button>${r.play_style==='team'?`<button class="btn" type="button" data-act="startall" data-code="${esc(r.code)}">Start all teams</button>`:''}<button class="btn alt" type="button" data-act="csv" data-code="${esc(r.code)}">Export CSV</button><button class="btn alt" type="button" data-act="${r.status==='open'?'close':'open'}" data-code="${esc(r.code)}">${r.status==='open'?'Close game':'Reopen game'}</button></div></div>
+    <button class="btn" type="button" data-act="control" data-code="${esc(r.code)}">Control room</button><a class="btn alt" href="${esc(inviteURL(r.code))}">Play</a><button class="btn alt" type="button" data-act="copy" data-code="${esc(r.code)}">Copy invite link</button>${r.play_style==='team'?`<button class="btn" type="button" data-act="startall" data-code="${esc(r.code)}">Start all teams</button>`:''}<button class="btn alt" type="button" data-act="csv" data-code="${esc(r.code)}">Export CSV</button><button class="btn alt" type="button" data-act="${r.status==='open'?'close':'open'}" data-code="${esc(r.code)}">${r.status==='open'?'Close game':'Reopen game'}</button></div></div>
     <p style="margin:0">${r.play_style==='team'?`Live teams, up to ${r.max_teams}. ${teams.length} teams, ${teams.reduce((a,t)=>a+t.seats.length,0)} players. `:'Solo with bots. '}${esc(roomSummary(r))}. ${list.length} scored, ${done.length} finished${done.length?`, average team cost ${money2(avg)}`:''}.</p>
     ${teams.length?`<div class="tablewrap"><table><thead><tr><th>Team</th><th>Status</th><th>Week</th><th>Players</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.status)}</td><td>${t.week}</td><td>${t.seats.map(x=>esc(x.player)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:''}
     ${stats}
     <details><summary>Settings</summary>${locked?'<p>This game has started, so its settings are locked.</p>':`<form class="dashform editForm" data-code="${esc(r.code)}" novalidate>${settingsFields(r)}<button class="btn" type="submit">Save settings</button></form>`}</details>
     ${done.slice(0,12).map(x=>`<div class="barrow"><span>${esc(x.player)}</span><i style="width:${x.team_cost/max*100}%"></i><span>${money(+x.team_cost)}</span></div>`).join('')}
     ${sorted.length?`<div class="tablewrap"><table><thead><tr><th>Player</th><th>Role</th><th>Team cost</th><th>Fill rate</th><th>Bullwhip</th><th>Bags lost</th><th>Week</th><th></th></tr></thead><tbody>${sorted.map(x=>`<tr><td>${esc(x.player)}</td><td>${esc(TIERS[x.role]?.role??'')}</td><td>${money(+x.team_cost)}</td><td>${x.metrics?.fill!=null?Math.round(x.metrics.fill*100)+'%':'-'}</td><td>${esc(x.metrics?.bullwhip??'-')}</td><td>${x.bags_lost}</td><td>${x.finished?'Done':x.week}</td><td><button class="btn alt" type="button" data-act="remove" data-code="${esc(r.code)}" data-player="${esc(x.player)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:''}</article>`;
+}
+let ctlCode='',ctlTimer=0;
+function openControl(code){ctlCode=code;renderControl(true);clearInterval(ctlTimer);ctlTimer=setInterval(()=>{if(viewNow==='dash'&&ctlCode&&!document.hidden)renderControl(false);else if(!ctlCode)clearInterval(ctlTimer)},5000)}
+async function renderControl(full){
+  const d=$('dash');
+  try{
+    const a=await sb('/rest/v1/rpc/game_analytics',{method:'POST',body:JSON.stringify({p_code:ctlCode})});
+    if(!a)return;
+    const r=a.room,live=r.play_style==='team';
+    if(full){try{const x=await sb(`/rest/v1/rooms?code=eq.${ctlCode}&select=live`);Object.assign(r,x[0]?.live||{})}catch{}}
+    if(full){
+      const sel=(k,l,o)=>`<label>${l}<select data-live="${k}">${o.map(([x,t])=>`<option value="${x}" ${String(r[k])===String(x)?'selected':''}>${t}</option>`).join('')}</select></label>`;
+      d.innerHTML=`<div class="dashcard"><div class="gamehead"><div><span class="gamecode">${esc(r.code)}</span> <b>${esc(r.name||'')}</b></div><div class="authrow"><button class="btn alt" type="button" data-act="ctlback">All games</button><button class="btn alt" type="button" data-act="copy" data-code="${esc(r.code)}">Copy invite link</button><a class="btn alt" href="${esc(inviteURL(r.code))}">Play</a></div></div></div>
+      ${live?`<div class="dashcard"><h2>Live controls</h2><p style="margin:0" id="ctlMsg">Changes reach every team that is playing. Timers apply straight away. Everything else starts next week.</p>
+        <div class="ctlrow"><button class="btn" type="button" data-act="startall" data-code="${esc(r.code)}">Start all teams</button><button class="btn alt" type="button" id="ctlPause" data-act="pause">Pause all</button><button class="btn alt" type="button" data-act="addtime">Add 30 seconds</button><button class="btn" type="button" data-act="spike">Drop a surprise rush</button><button class="btn danger" type="button" data-act="end">End game for everyone</button></div>
+        <div class="ctl"><label>Seconds per order<input id="ctlSecs" type="number" min="10" max="120" value="${r.order_secs}"></label>
+        <label>Holding cost per bag<input data-live="hold_cost" type="number" min="0" max="10" step="0.1" value="${r.hold_cost}"></label>
+        <label>Backlog cost per bag<input data-live="back_cost" type="number" min="0" max="10" step="0.1" value="${r.back_cost}"></label>
+        ${sel('heat','Police and chaos',[['none','None'],['chill','Chill'],['spicy','Spicy'],['narcos','Full Narcos']])}
+        ${sel('visibility','Information',[['local','Each player sees only their own'],['pos','Everyone sees customer demand'],['full','Everyone sees everything']])}
+        ${sel('bots','Bots',[['mixed','Average'],['smart','Disciplined expert'],['panic','Panicky rookie']])}</div></div>`:'<div class="dashcard"><p style="margin:0">Live controls work in live team games. Solo games keep the settings they started with.</p></div>'}
+      <div id="ctlStats"></div>`;
+    }
+    const b=$('ctlPause');if(b){b.textContent=a.paused?'Resume all':'Pause all';b.dataset.paused=a.paused?'1':''}
+    const scores=await sb(`/rest/v1/scores?room_code=eq.${ctlCode}&select=player,team_cost,finished,week,metrics&limit=300`);
+    const by={};scores.forEach(x=>{by[x.player]=x});
+    const rank=[...scores].sort((x,y)=>x.team_cost-y.team_cost),mean=f=>{const v=scores.map(f).filter(x=>x!=null);return v.length?v.reduce((p,q)=>p+ +q,0)/v.length:null};
+    const fill=mean(x=>x.metrics?.fill),bw=mean(x=>x.metrics?.bullwhip),missed=a.players.reduce((p,x)=>p+Math.max(0,x.due-x.placed),0),due=a.players.reduce((p,x)=>p+x.due,0);
+    const roles=[0,1,2,3],weeks=[...new Set(a.weekly.map(w=>w.week))].sort((x,y)=>x-y);
+    const series=roles.map(i=>({data:weeks.map(w=>+(a.weekly.find(x=>x.week===w&&x.role===i)?.avg??0)),color:['#2F8A46','#5C55AE','#EDB021','#E0332F'][i],label:TIERS[i].role}));
+    const risky=a.players.filter(x=>x.due>2&&x.placed<x.due*.7).map(x=>x.player),wild=a.players.filter(x=>+x.sd>12).map(x=>x.player);
+    const notes=[];if(risky.length)notes.push(`Missing orders, so bots are stepping in: ${risky.slice(0,6).join(', ')}.`);if(wild.length)notes.push(`Biggest order swings: ${wild.slice(0,6).join(', ')}.`);if(bw!=null&&bw>2)notes.push(`The class is amplifying demand ${bw.toFixed(1)} times. A good moment to pause and discuss bullwhip.`);if(!notes.length&&weeks.length)notes.push('No warning signs so far.');
+    $('ctlStats').innerHTML=`<div class="dashcard"><h2>Class analytics</h2><div class="kpis">${[['Teams',a.teams.length],['Players',a.players.length],['Average team cost',mean(x=>x.team_cost)==null?'-':money2(mean(x=>x.team_cost))],['Average fill rate',fill==null?'-':Math.round(fill*100)+'%'],['Average bullwhip',bw==null?'-':bw.toFixed(1)+'x'],['Orders on time',due?Math.round((due-missed)/due*100)+'%':'-']].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${notes.map(n=>`<p style="margin:0">${esc(n)}</p>`).join('')}
+      ${weeks.length>1?`<h3>Average order by tier, week by week</h3>${chart(series,true)}`:''}
+      ${rank.length?`<h3>Ranking</h3><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Team</th><th>Cost</th><th>Fill rate</th><th>Bullwhip</th><th>Week</th></tr></thead><tbody>${rank.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.player)}</td><td>${money(+x.team_cost)}</td><td>${x.metrics?.fill!=null?Math.round(x.metrics.fill*100)+'%':'-'}</td><td>${esc(x.metrics?.bullwhip??'-')}</td><td>${x.finished?'Done':x.week}</td></tr>`).join('')}</tbody></table></div>`:''}
+      ${a.teams.length?`<h3>Teams right now</h3><div class="tablewrap"><table><thead><tr><th>Team</th><th>Status</th><th>Week</th><th>Ordered</th><th>Seconds left</th><th>Players</th></tr></thead><tbody>${a.teams.map(t=>`<tr><td>${esc(t.name)}</td><td>${t.paused?'paused':esc(t.status)}</td><td>${t.week}</td><td>${t.placed} of ${t.seats.length}</td><td>${t.left>0?Math.round(t.left):'-'}</td><td>${t.seats.map(x=>esc(x.player)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:''}
+      ${a.players.length?`<h3>Player decisions</h3><div class="tablewrap"><table><thead><tr><th>Player</th><th>Team</th><th>Role</th><th>Ordered on time</th><th>Average order</th><th>Peak</th><th>Swing</th><th>Seconds to decide</th></tr></thead><tbody>${a.players.map(x=>`<tr><td>${esc(x.player)}</td><td>${esc(x.team)}</td><td>${esc(TIERS[x.role]?.role??'')}</td><td>${x.placed} of ${x.due}</td><td>${x.avg??'-'}</td><td>${x.peak??'-'}</td><td>${x.sd}</td><td>${x.secs??'-'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
+  }catch(x){if(full)d.innerHTML=`<div class="dashcard"><h2>Could not load this</h2><p>${esc(x.message)}</p></div>`}
 }
 function exportCSV(code){
   const rows=JSON.parse($('dash').dataset.csv||'[]').filter(x=>x.room_code===code),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
