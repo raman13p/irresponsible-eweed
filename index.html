@@ -694,18 +694,13 @@ function analyzeGame(){
   if(k.fill>=.9)add(true,'Kept customers served',`You filled ${Math.round(k.fill*100)}% of orders on time.`,'');
   if(k.bullwhip<=1.5)add(true,'Steady hand',`Your orders varied only ${k.bullwhip.toFixed(1)} times as much as customer demand.`,'');
   if(near/n>=.6)add(true,'Good discipline',`${near} of ${n} orders were close to the recommended level.`,'');
-  let botCost=null;
-  try{
-    const B=makeTeam();for(let w=1;w<=4;w++){openWeek(B,w,EV);closeWeek(B,START_ORDERS,MATE)}
-    for(let w=5;w<=LAST;w++){openWeek(B,w,EV);const m={...(played[w]||{})};delete m[me];closeWeek(B,m,MATE,{[me]:MATES.smart})}
-    botCost=B.cost.at(-1);
-  }catch{}
+  const botCost=botRuns[0]?.cost[LAST-1]??null;
   return{at:new Date().toISOString(),room:roomCode,mode:practice?PRESETS[practice].label:cfg.label||'',practice:!!practice,role:me,team:teamInfo?.name||'',cost:T.cost.at(-1),myCost:t.costH.reduce((a,b)=>a+b,0),botCost,fill:+k.fill.toFixed(3),bullwhip:+k.bullwhip.toFixed(2),score:Math.round(near/n*100),hold:k.hold,back:k.back,fines:k.fines,spikes:SPIKES.map(x=>`${x.name} (week ${x.w})`),orders:o,rec,inc,net:inv.map((v,i)=>v-back[i]),findings:out};
 }
 function reviewHTML(r,open=true){
   const bad=r.findings.filter(f=>!f.good),good=r.findings.filter(f=>f.good),gap=r.botCost!=null?r.cost-r.botCost:null;
   const items=[...bad,...good].map(f=>`<li class="${f.good?'good':'bad'}"><b>${esc(f.title)}</b> ${esc(f.detail)}${f.tip?`<br><span>Next time: ${esc(f.tip)}</span>`:''}</li>`).join('');
-  return `<div class="kpis">${[['Decision score',r.score+'%'],['Fill rate',Math.round(r.fill*100)+'%'],['Bullwhip',r.bullwhip+'x'],['Team cost','$'+money(r.cost)],['Your share','$'+money(r.myCost)],...(gap==null?[]:[[gap>0?'Expert bot in your seat saves':'You beat the expert bot by','$'+money(Math.abs(gap))]])].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('')}</div>
+  return `<div class="kpis">${[['Decision score',r.score+'%'],['Fill rate',Math.round(r.fill*100)+'%'],['Bullwhip',r.bullwhip+'x'],['Team cost','$'+money(r.cost)],['Your share','$'+money(r.myCost)],...(gap==null?[]:[[gap>0?'Above an expert bot team':'Below an expert bot team','$'+money(Math.abs(gap))]])].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('')}</div>
   ${r.spikes?.length?`<p class="note">Surprises in this game: ${esc(r.spikes.join(', '))}.</p>`:''}
   <div class="tabhead">Your orders against the recommended order</div>${chart([{data:r.inc,color:'#222',label:'Orders received'},{data:r.orders,color:'#E0332F',label:'You ordered'},{data:r.rec,color:'#2F8A46',label:'Recommended'}],true)}
   <div class="tabhead">Mistakes and what worked</div><ul class="finds">${items||'<li>Not enough weeks to review.</li>'}</ul>`;
