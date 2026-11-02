@@ -36,6 +36,32 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .roombar input,.roombar select{padding:4px 6px;background:var(--paper);color:var(--ink);border:1px solid var(--line);max-width:170px}
 .roomtag b{font:400 21px/1 var(--display);letter-spacing:.08em;color:var(--kush)}
 .newroom{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;padding:8px}
+.kpi{background:var(--paper);padding:7px 9px}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.split{display:flex;height:18px;margin:0 8px 4px;background:#fff}
+.split i{display:block;min-width:0}
+.modal{position:fixed;inset:0;z-index:31;background:#14102ccc;display:grid;place-items:center;overflow:auto;padding:16px}
+.authcard{background:var(--paper);color:var(--ink);border:5px solid #000;box-shadow:9px 9px 0 #000;padding:16px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px}
+.authcard h2{margin:0;font:400 28px/1 var(--display);letter-spacing:.03em}
+.authcard label,.dashform label{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:13px}
+.authcard input,.dashform input,.dashform select{padding:7px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.authrow{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.autherr{color:#B8120F;font-weight:700;margin:0}
+.seg{display:flex;gap:12px}
+.seg label{flex-direction:row;align-items:center;font-weight:400}
+#dash{display:flex;flex-direction:column;gap:14px}
+#dash[hidden]{display:none}
+.dashcard{background:var(--haze-soft);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.dashcard h2{margin:0;font:400 26px/1 var(--display);letter-spacing:.03em}
+.dashcard h3{margin:0;font-size:16px}
+.dashform{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.gamehead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.gamecode{font:400 24px/1 var(--display);letter-spacing:.1em;color:var(--kush)}
+.barrow{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr) 70px;gap:6px;align-items:center;font-size:13px}
+.barrow i{display:block;height:12px;background:var(--band)}
+.barrow span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
 .left,.right{display:flex;flex-direction:column;gap:10px;min-width:0}
 
@@ -69,15 +95,21 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .tier.jail::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(90deg,#20223088 0 7px,transparent 7px 40px),linear-gradient(0deg,#0002,#0002)}
 .tier.hosp{background:#EFD4D4;color:var(--ink)}
 .tier.hosp::after{content:"+";position:absolute;right:68px;top:-14px;z-index:1;font:800 104px/1 var(--body);color:#E0332F33;pointer-events:none}
-.link{height:36px;position:relative;display:flex;justify-content:center;align-items:center;font-size:11.5px;color:var(--muted);font-weight:700}
-.link .o,.link .s{position:absolute;top:0;bottom:0;width:0}
-.link .o{left:44px;border-left:3px dashed var(--gold)}
-.link .s{right:44px;border-left:3px solid #8C8FA3}
-.link .o::before{content:"";position:absolute;top:-1px;left:-8px;border:6px solid transparent;border-bottom:9px solid var(--gold);border-top:0}
-.link .s::after{content:"";position:absolute;bottom:-1px;left:-8px;border:6px solid transparent;border-top:9px solid #8C8FA3;border-bottom:0}
-.link em{font-style:normal}
+.link{min-height:44px;position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 58px;font-size:11.5px;color:var(--muted);font-weight:700}
+.link .o,.link .s{position:absolute;top:0;bottom:0;width:4px}
+.link .o{left:43px;background:repeating-linear-gradient(0deg,var(--gold) 0 7px,transparent 7px 12px);background-size:4px 12px;animation:flowup 1s linear infinite}
+.link .s{right:43px;background:repeating-linear-gradient(180deg,var(--crate-dark) 0 9px,transparent 9px 12px);background-size:4px 12px;animation:flowdown 1s linear infinite}
+@keyframes flowup{to{background-position:0 -12px}}
+@keyframes flowdown{to{background-position:0 12px}}
+.link .o::before{content:"";position:absolute;top:-1px;left:-6px;border:8px solid transparent;border-bottom:10px solid var(--gold);border-top:0}
+.link .s::after{content:"";position:absolute;bottom:-1px;left:-6px;border:8px solid transparent;border-top:10px solid var(--crate-dark);border-bottom:0}
+.lane{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.tok{display:inline-grid;place-items:center;min-width:26px;height:24px;padding:0 4px;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.tok.ord{background:var(--paper);border:1px solid var(--crate-dark);border-top:4px solid #EE8B2B}
+.tok.bag{background:var(--crate);color:#fff;border:1px solid var(--crate-dark)}
+.tok.unk{opacity:.5}
+.link .stamp{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:2;white-space:nowrap}
 .link .stamp{font:400 17px/1 var(--display);color:#fff;background:var(--siren);padding:3px 9px;transform:rotate(-3deg);letter-spacing:.06em}
-.ends{display:flex;justify-content:space-between;padding:4px 16px 0;font-weight:800;font-size:13px}
 #statusbar{background:#FBF19D;border:1px solid #8a8a4a;color:var(--ink);font-weight:700;text-align:center;padding:4px 8px;font-size:13px}
 
 /* scanner */
@@ -163,7 +195,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
   .tier.me>.prop{display:grid;width:100%;height:auto;grid-auto-flow:column;justify-content:space-around}
   .tier.me>.prop svg{width:62px;height:62px}
   .scene{height:180px}.scene .big{font-size:40px}
-  .link .o{left:30px}.link .s{right:30px}
+  .link{padding:6px 42px}.link .o{left:28px}.link .s{right:28px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -190,9 +222,14 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
           <option value="0">Street Dealer</option>
         </select>
       </label>
+      <label for="mode">Mode
+        <select id="mode"></select>
+      </label>
       <button class="btn alt" id="beat" type="button" aria-pressed="false">Sound: off</button>
       <button class="btn alt" id="pause" type="button">Pause</button>
       <button class="btn" id="restart" type="button">Flush stash and restart</button>
+      <button class="btn alt" id="dashBtn" type="button" hidden>My games</button>
+      <button class="btn alt" id="acctBtn" type="button">Log in or register</button>
     </div>
   </header>
 
@@ -200,22 +237,17 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
     <span class="roomtag">Room <b id="roomCode">...</b> <span id="roomState">Finding the room</span></span>
     <label for="player">Your name <input id="player" maxlength="24" autocomplete="off"></label>
     <button class="btn alt" id="copyLink" type="button">Copy invite link</button>
-    <span class="newroom">
-      <label for="heat">Police heat
-        <select id="heat">
-          <option value="chill">Chill</option>
-          <option value="spicy" selected>Spicy</option>
-          <option value="narcos">Full Narcos</option>
-        </select>
-      </label>
-      <button class="btn alt" id="newRoom" type="button">Create new room</button>
-    </span>
+    <form class="newroom" id="joinForm" novalidate>
+      <label for="joinCode">Game code <input id="joinCode" maxlength="6" autocomplete="off" placeholder="ABC23"></label>
+      <button class="btn alt" type="submit">Join game</button>
+    </form>
   </section>
+
+  <section id="dash" hidden aria-label="Dashboard"></section>
 
   <div class="game">
     <div class="left">
       <div id="board"></div>
-      <div class="ends"><span>Demand: stoners</span><span>Deliver: to the couch</span></div>
       <div id="statusbar" role="status">Place your order</div>
       <section class="mc" aria-label="Doggy Kush, your host"><div class="mcdog" id="mcDog"></div><p class="mcline"><b>Doggy Kush</b><span id="mcLine">Welcome to the supply chain, baby. Keep it moving.</span></p></section>
       <section class="scanner" aria-label="Police scanner">
@@ -245,6 +277,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 </div>
 
 <div id="comic" hidden></div>
+<div id="authBox" class="modal" hidden></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -258,8 +291,21 @@ const TIERS=[
  {name:'Big Mule',role:'Distributor',up:'Uncle Bud'},
  {name:'Uncle Bud',role:'Grower',up:null}];
 const LINKS=["Aunty's van to Lil' Dime","Big Mule's van to Aunty","Uncle Bud's tractor to Big Mule","Uncle Bud's greenhouse"];
-const HEAT={chill:.18,spicy:.36,narcos:.55};
-const LAST=42, HOLD=.5, BACK=1, BAIL=40, HOSPITAL=80, WEEK_SECS=20;
+const HEAT={none:0,chill:.18,spicy:.36,narcos:.55};
+let LAST=42,HOLD=.5,BACK=1,WEEK_SECS=20,LEAD=2,DEM=[];
+const BAIL=40,HOSPITAL=80;
+const PRESETS={
+ narco:{label:'Narco Classic',note:'Local information, police and chaos on.',heat:'spicy'},
+ full:{label:'Full Visibility',note:'Everyone sees all stock, orders and sales.',visibility:'full'},
+ pos:{label:'Shared Sales Data',note:'Everyone sees real customer demand.',visibility:'pos'},
+ express:{label:'Express Lead Time',note:'Orders and shipments take 1 week.',lead:1},
+ clean:{label:'Clean Classic',note:'The original game: no events, one demand step.',heat:'none',demand:'step'},
+ volatile:{label:'Volatile Demand',note:'Customer demand moves every week.',demand:'noisy'},
+ short:{label:'Short Game',note:'24 weeks.',weeks:24},
+ narcos:{label:'Full Narcos',note:'Maximum chaos.',heat:'narcos'}};
+const BASE={visibility:'local',lead:2,heat:'spicy',demand:'spike',weeks:42,secs:20,hold:.5,back:1,bots:'mixed'};
+const MATES={mixed:{theta:.3,alpha:.3,beta:.2,S:12},smart:{theta:.3,alpha:.5,beta:.5,S:14},panic:{theta:.7,alpha:.7,beta:.03,S:18}};
+function makeDemand(seed,kind){const r=mulberry(seed^7777),d=[];for(let w=0;w<=LAST;w++){d[w]=w<5?4:kind==='spike'?(w===20?20:(w===19||w===21)?12:8):kind==='noisy'?Math.max(1,8+Math.round((r()-.5)*9)):8}return d}
 
 /* ---------- art ---------- */
 function face(i,mood=''){
@@ -329,14 +375,15 @@ function makeEvents(seed,heat){
     power:()=>({type:'power'})};
   const bag=['seize','seize','raid','arrest','shot','drone','snitch','dry','washout','checkpoint','mould','midbatch','cashstuck','rival','exams','ghost','skim','power','mites','roommate','festival','lucky'];
   for(let w=6;w<=LAST;w++){ev[w]=[];if(r()<HEAT[heat])ev[w].push(make[pick(bag)]())}
+  if(heat==='none'){if(cfg.demand==='spike')ev[20].push({type:'fourtwenty'});return ev}
   ev[7]=[make.seize()];
   ev[10]=[make.washout()];
   if(heat!=='chill'){ev[13]=[make.arrest()];ev[17]=[make.shot()]}
-  ev[20].push({type:'fourtwenty'});
+  if(cfg.demand==='spike')ev[20].push({type:'fourtwenty'});
   return ev;
 }
-function baseDemand(w){return w<5?4:w===20?20:(w===19||w===21)?12:8}
-function makeTeam(){return{week:0,demand:[],cost:[],lost:0,shrink:0,dem:[],news:[],seized:{},t:[0,1,2,3].map(()=>({inv:12,back:0,ordPipe:[4,4],shipPipe:[4,4],forecast:4,incoming:4,jail:0,hosp:0,rookie:0,fine:0,hold:0,broke:0,orders:[],inH:[],shipIn:[],shipOut:[],invH:[],backH:[],costH:[]}))}}
+function baseDemand(w){return DEM[w]}
+function makeTeam(){return{week:0,demand:[],cost:[],lost:0,shrink:0,dem:[],news:[],seized:{},t:[0,1,2,3].map(()=>({inv:12,back:0,ordPipe:Array(LEAD).fill(4),shipPipe:Array(LEAD).fill(4),forecast:4,incoming:4,jail:0,hosp:0,rookie:0,fine:0,hold:0,broke:0,holdC:0,backC:0,fineC:0,posH:[],orders:[],inH:[],shipIn:[],shipOut:[],invH:[],backH:[],costH:[]}))}}
 function applyEvents(T,w,EV){
   for(const e of EV[w]||[]){
     const n={type:e.type,tier:e.tier,major:true,bad:true};
@@ -353,7 +400,7 @@ function applyEvents(T,w,EV){
       const t=T.t[e.tier];t.hosp=Math.max(t.hosp,2);t.fine+=HOSPITAL;
       n.title=`${TIERS[e.tier].name} got shot`;n.body=`Rival crew, terrible aim, one very sore bum. Out for 2 weeks, hospital bill $${HOSPITAL}, then Cousin Pintu takes over for 3 weeks and panic-orders everything.`;
     }else if(e.type==='mites'){
-      const p=T.t[3].shipPipe,q=Math.floor(p[1]/2);p[1]-=q;T.shrink+=q;n.major=false;n.line=`Spider mites ate ${q} bags in Uncle Bud's greenhouse.`;
+      const p=T.t[3].shipPipe,k=p.length-1,q=Math.floor(p[k]/2);p[k]-=q;T.shrink+=q;n.major=false;n.line=`Spider mites ate ${q} bags in Uncle Bud's greenhouse.`;
     }else if(e.type==='roommate'){
       const t=T.t[e.tier],q=Math.floor(t.inv/4);t.inv-=q;T.shrink+=q;n.major=false;n.line=`${TIERS[e.tier].name}'s roommate smoked ${q} ${q===1?'bag':'bags'} and denies everything.`;
     }else if(e.type==='festival'){
@@ -376,7 +423,7 @@ function applyEvents(T,w,EV){
       T.t[e.link].hold=Math.max(T.t[e.link].hold,1);T.t[e.link+1].fine+=25;n.major=false;n.line=`Highway checkpoint held up ${LINKS[e.link]} for a week. $25 gone on chai-pani.`;
     }else if(e.type==='mould'){
       const t=T.t[e.tier],q=Math.floor(t.inv*.3);t.inv-=q;T.shrink+=q;n.type='trouble';n.big='MOULD!';
-      n.title=`Mould in ${TIERS[e.tier].name}'s stash`;n.body=`Monsoon humidity got in and ${q} bags went fuzzy. Holding extra stock has a cost beyond the $0.50.`;
+      n.title=`Mould in ${TIERS[e.tier].name}'s stash`;n.body=`Monsoon humidity got in and ${q} bags went fuzzy. Holding extra stock costs more than the weekly fee.`;
     }else if(e.type==='midbatch'){
       T.dem.push({delta:-3,until:w+3});n.type='trouble';n.big='THIS IS OREGANO';n.tier=0;
       n.title='Word got out the batch was weak';n.body="Customers are unimpressed. Lil' Dime sells 3 fewer bags a week for the next 3 weeks.";
@@ -394,7 +441,7 @@ function applyEvents(T,w,EV){
     }else if(e.type==='skim'){
       const p=T.t[e.link].shipPipe,q=Math.ceil(p[0]*.15);p[0]-=q;T.shrink+=q;n.major=false;n.line=`Middleman on ${LINKS[e.link]} skimmed ${q} ${q===1?'bag':'bags'} and blamed moisture loss.`;
     }else if(e.type==='power'){
-      const p=T.t[3].shipPipe,q=Math.floor(p[1]*.4);p[1]-=q;T.shrink+=q;n.major=false;n.line=`Power cut at the grow room. ${q} bags never made it.`;
+      const p=T.t[3].shipPipe,k=p.length-1,q=Math.floor(p[k]*.4);p[k]-=q;T.shrink+=q;n.major=false;n.line=`Power cut at the grow room. ${q} bags never made it.`;
     }else if(e.type==='fourtwenty'){
       n.bad=false;n.tier=0;n.title='Demand explodes';n.body='Everyone remembered the date at once. Customer demand spikes this week. It will not last, and your orders might.';
     }
@@ -406,7 +453,7 @@ function openWeek(T,w,EV){
   applyEvents(T,w,EV);
   const d=Math.max(0,baseDemand(w)+T.bonus+T.dem.filter(m=>w<m.until).reduce((a,m)=>a+m.delta,0));T.demand.push(d);
   T.t.forEach((t,i)=>{
-    let got=0;if(t.hold>0)t.hold--;else while(t.shipPipe.length>1)got+=t.shipPipe.shift();t.inv+=got;t.shipIn.push(got);
+    let got=0;if(t.hold>0)t.hold--;else while(t.shipPipe.length>LEAD-1)got+=t.shipPipe.shift();t.inv+=got;t.shipIn.push(got);
     const inc=i===0?d:T.t[i-1].ordPipe.shift();t.incoming=inc;t.inH.push(inc);
     const want=inc+t.back,off=t.jail>0||t.hosp>0,ship=off?0:Math.min(t.inv,want);
     t.inv-=ship;t.back=want-ship;t.shipOut.push(ship);
@@ -415,7 +462,7 @@ function openWeek(T,w,EV){
 }
 function botOrder(t,p){
   const supply=t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0);
-  return Math.max(0,Math.round(t.forecast+p.alpha*(p.S-t.inv+t.back)+p.beta*(t.forecast*4-supply)));
+  return Math.max(0,Math.round(t.forecast+p.alpha*(p.S-t.inv+t.back)+p.beta*(t.forecast*2*LEAD-supply)));
 }
 function closeWeek(T,playerTier,playerOrder,p){
   let weekCost=0;
@@ -425,7 +472,8 @@ function closeWeek(T,playerTier,playerOrder,p){
     if(t.jail>0||t.hosp>0||t.broke>0)o=0;else if(t.rookie>0)o=Math.round(t.forecast*2+6);
     if(i<3)t.ordPipe.push(o);else t.shipPipe.push(o);
     t.orders.push(o);t.lastOrder=o;
-    const c=t.inv*HOLD+t.back*BACK+t.fine;t.fine=0;t.costH.push(c);weekCost+=c;
+    const c=t.inv*HOLD+t.back*BACK+t.fine;t.holdC+=t.inv*HOLD;t.backC+=t.back*BACK;t.fineC+=t.fine;t.fine=0;t.costH.push(c);weekCost+=c;
+    t.posH.push(t.inv-t.back+t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0));
     t.invH.push(t.inv);t.backH.push(t.back);
     if(t.jail>0)t.jail--;
     if(t.broke>0)t.broke--;
@@ -441,7 +489,7 @@ const BOTS=[
  ['Team Hash Tag',{theta:.25,alpha:.35,beta:.3,S:12}],
  ['Team Baked Beans',{theta:.5,alpha:.6,beta:.1,S:12}],
  ['Team Reefer Madness',{theta:.8,alpha:.8,beta:.02,S:24}]];
-const MATE={theta:.3,alpha:.3,beta:.2,S:12};
+let MATE=MATES.mixed,cfg={...BASE},roomCfg={...BASE,label:'Narco Classic'},practice='';
 
 /* ---------- state + ui ---------- */
 let roomCode='KUSH',roomSeed=0,myName='',myToken='',T,EV,me=2,heat='spicy',week=5,remain=WEEK_SECS,paused=false,busy=false,done=false,tab='Order',queue=[],botRuns=[],logRows=[];
@@ -449,7 +497,9 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function say(text,bad){logRows.unshift({text,bad});$('log').innerHTML=logRows.slice(0,40).map(r=>`<li class="${r.bad?'bad':''}">${r.text}</li>`).join('')}
 function isLocked(){const t=T.t[me];return t.jail>0||t.hosp>0||t.rookie>0||t.broke>0}
 function newGame(){
-  EV=makeEvents(roomSeed,heat);T=makeTeam();
+  cfg=practice?{...BASE,...PRESETS[practice]}:{...roomCfg};
+  LAST=cfg.weeks;HOLD=+cfg.hold;BACK=+cfg.back;WEEK_SECS=cfg.secs;LEAD=cfg.lead;heat=cfg.heat;MATE=MATES[cfg.bots]||MATES.mixed;
+  DEM=makeDemand(roomSeed,cfg.demand);EV=makeEvents(roomSeed,heat);T=makeTeam();
   botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,-1,0,p)}return{name,cost:B.cost}});
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,me,4,MATE)}
   week=5;done=false;paused=false;busy=false;queue=[];logRows=[];tab='Order';
@@ -492,7 +542,7 @@ function noise(t,dur,vol,hp){
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=hp;
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(bus);s.start(t);s.stop(t+dur+.02);
 }
-const ROOTS=[49,58.27,65.41,55],LEAD=[[587,622],[698,659],[784,698],[587,523]];
+const ROOTS=[49,58.27,65.41,55],HOOK=[[587,622],[698,659],[784,698],[587,523]];
 function tick(t,n){
   const bar=Math.floor(n/16)%4,s=n%16,swing=s%2?SIXTEENTH*.22:0,at=t+swing;
   if([0,7,10].includes(s))tone(130,at,.2,'sine',.9,42);
@@ -500,7 +550,7 @@ function tick(t,n){
   if(s%2===0)noise(at,.04,.14,7000);
   if([0,3,6,10,14].includes(s)){const r=ROOTS[bar];tone(s===14?r*1.5:r,at,SIXTEENTH*2.4,'triangle',.5,s===14?r:undefined)}
   if(s===2||s===9){const r=ROOTS[bar]*4;[1,1.2,1.5].forEach(k=>tone(r*k,at,.22,'square',.022))}
-  if(s===0&&n%32===0){const[a,b]=LEAD[bar];tone(a,at,SIXTEENTH*12,'sine',.1,b)}
+  if(s===0&&n%32===0){const[a,b]=HOOK[bar];tone(a,at,SIXTEENTH*12,'sine',.1,b)}
 }
 function pump(){
   if(!soundOn)return;
@@ -530,42 +580,58 @@ function tierHTML(i){
   const mood=t.hosp>0?'x':t.jail>0?'sad':'';
   const left=mine?`<div class="prop">${paper(t.incoming)}</div>`:`<div class="prop">${PROPS[i]}</div>`;
   const right=mine?`<div class="prop">${crate(t.shipIn.at(-1))}</div>`:`<div class="prop"></div>`;
-  const stock=mine?(t.back>0?`<div class="stock owed">-${t.back}<small>owed</small></div>`:`<div class="stock">${t.inv}<small>bags</small></div>`):`<div class="stock">???<small>no idea</small></div>`;
+  const see=mine||cfg.visibility==='full';
+  const stock=see?(t.back>0?`<div class="stock owed">-${t.back}<small>owed</small></div>`:`<div class="stock">${t.inv}<small>bags</small></div>`):`<div class="stock">???<small>no idea</small></div>`;
   let row;
   if(mine){
     const lock=isLocked()||done,word=i===3?'Plant':'Order',val=lock?0:t.incoming;
     const lbl=t.rookie>0?'Pintu has the phone':t.jail>0?'No phone in the cell':t.hosp>0?'Heavily sedated':t.broke>0?'Cash is stuck':`${word} from ${TIERS[i].up||'the soil'}`;
     row=`<form id="orderForm" novalidate><label for="orderQty">${lbl}</label><input id="orderQty" type="number" min="0" max="999" inputmode="numeric" value="${val}" ${lock?'disabled':''}><button class="submit" type="submit" ${done?'disabled':''}>${lock?'Skip the week':'Submit'}</button></form><span class="ghost">Last order: ${t.lastOrder??4}</span>`;
-  }else row=`<span class="ghost">${TIERS[i].role} orders in private. You see nothing until the debrief.</span>`;
+  }else row=see?`<span class="ghost">Last order: ${t.lastOrder??4}. Incoming: ${t.incoming}</span>`:`<span class="ghost">${TIERS[i].role} orders in private. You see nothing until the debrief.</span>`;
   return `<section class="tier ${mine?'me':''} ${cls}" aria-label="${TIERS[i].role}">${chip}${seized}${left}<div class="pill"><div class="portrait">${face(i,mood)}</div><div class="who"><b>${TIERS[i].name}</b><span>${TIERS[i].role}</span></div>${stock}</div>${right}<div class="orderrow">${row}</div></section>`;
 }
+function toks(list,kind,show){return [...list].reverse().map(v=>`<span class="tok ${kind} ${show?'':'unk'}">${show?v:'?'}</span>`).join('')}
 function linkHTML(l){
-  const s=T.seized[l]===week;
-  return `<div class="link"><i class="o"></i><i class="s"></i>${s?'<span class="stamp">SEIZED</span>':T.t[l].hold>0?'<span class="stamp">ROAD BLOCKED</span>':'<em>orders go up, bags come down</em>'}</div>`;
+  const u=T.t[l],s=T.seized[l]===week,show=cfg.visibility==='full'||l===me||l===me-1;
+  const stamp=s?'<span class="stamp">SEIZED</span>':u.hold>0?'<span class="stamp">ROAD BLOCKED</span>':'';
+  return `<div class="link"><i class="o"></i><i class="s"></i><div class="lane" aria-label="Orders in transit">Orders ${toks(u.ordPipe,'ord',show)}</div>${stamp}<div class="lane" aria-label="Shipments in transit">${toks(u.shipPipe,'bag',show)} Bags</div></div>`;
+}
+function growLane(){
+  const u=T.t[3],show=cfg.visibility==='full'||me===3;
+  return `<div class="link"><i class="s"></i><span class="lane">Soil and sunlight</span><div class="lane" aria-label="Bags growing">${toks(u.shipPipe,'bag',show)} Growing</div></div>`;
+}
+function endLane(){
+  const u=T.t[0],show=cfg.visibility!=='local'||me===0;
+  return `<div class="link"><i class="o"></i><i class="s"></i><div class="lane" aria-label="Customer demand">Stoners want <span class="tok ord ${show?'':'unk'}">${show?u.incoming:'?'}</span></div><div class="lane" aria-label="Delivered to customers"><span class="tok bag ${show?'':'unk'}">${show?u.shipOut.at(-1):'?'}</span> To the couch</div></div>`;
 }
 function renderBoard(){
-  let h='';[3,2,1,0].forEach(i=>{h+=tierHTML(i);if(i>0)h+=linkHTML(i-1)});
-  $('board').innerHTML=h;
+  let h=growLane();[3,2,1,0].forEach(i=>{h+=tierHTML(i);if(i>0)h+=linkHTML(i-1)});
+  $('board').innerHTML=h+endLane();
 }
 function renderResults(){
   const t=T.t[me];
   $('wk').textContent=`${week} of ${LAST}`;
   $('time').textContent=done?0:remain;
-  $('scenario').textContent=`classic_w_${heat}`;
-  $('invcost').textContent=t.back>0?`$ ${(t.back*BACK).toFixed(2)} = ${t.back} owed * $1.00`:`$ ${(t.inv*HOLD).toFixed(2)} = ${t.inv} * $0.50`;
+  $('scenario').textContent=(practice?PRESETS[practice].label:cfg.label||'Narco Classic');
+  $('invcost').textContent=t.back>0?`$ ${(t.back*BACK).toFixed(2)} = ${t.back} owed * $${BACK.toFixed(2)}`:`$ ${(t.inv*HOLD).toFixed(2)} = ${t.inv} * $${HOLD.toFixed(2)}`;
   $('total').textContent='$ '+t.costH.reduce((a,b)=>a+b,0).toFixed(2);
 }
 function chart(series){
-  const W=440,H=176,L=34,R=10,U=12,B=24,all=series.flatMap(s=>s.data),top=Math.max(10,...all),step=[5,10,20,25,50,100,200,500].find(s=>s*4>=top)||1000,maxY=step*4;
-  const sx=x=>L+x/LAST*(W-L-R),sy=y=>H-B-y/maxY*(H-U-B);
+  const W=440,H=176,L=34,R=10,U=12,B=24,all=series.flatMap(s=>s.data),top=Math.max(10,...all),low=Math.min(0,...all),step=[5,10,20,25,50,100,200,500,1000].find(s=>s*4>=top-low+(low<0?s:0))||2000,base=Math.floor(low/step)*step;
+  const sx=x=>L+x/LAST*(W-L-R),sy=y=>H-B-(y-base)/(4*step)*(H-U-B);
   let g='';
-  for(let k=0;k<=4;k++){const v=k*step;g+=`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:#E4E5EE"/><text x="${L-5}" y="${sy(v)+4}" text-anchor="end" font-size="10.5" style="fill:#3A3FA8">${v}</text>`}
+  for(let k=0;k<=4;k++){const v=base+k*step;g+=`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:#E4E5EE"/><text x="${L-5}" y="${sy(v)+4}" text-anchor="end" font-size="10.5" style="fill:#3A3FA8">${v}</text>`}
   for(let x=0;x<=LAST;x+=7)g+=`<text x="${sx(x)}" y="${H-7}" text-anchor="middle" font-size="10.5" style="fill:#3A3FA8">${x}</text>`;
-  g+=`<line x1="${sx(20)}" x2="${sx(20)}" y1="${U}" y2="${H-B}" stroke-dasharray="3 3" style="stroke:#2F8A46"/><text x="${sx(20)+3}" y="${U+9}" font-size="10" style="fill:#2F8A46">4/20</text>`;
+  if(cfg.demand==='spike')g+=`<line x1="${sx(20)}" x2="${sx(20)}" y1="${U}" y2="${H-B}" stroke-dasharray="3 3" style="stroke:#2F8A46"/><text x="${sx(20)+3}" y="${U+9}" font-size="10" style="fill:#2F8A46">4/20</text>`;
   for(const w of Object.keys(EV)){if(+w<=week&&EV[w].some(e=>['seize','raid','arrest','shot','drone','snitch'].includes(e.type)))g+=`<path d="M${sx(+w)-3} ${H-B}h6l-3 -6z" style="fill:#E0332F"/>`}
   for(const s of series){g+=`<polyline fill="none" stroke-width="1.8" stroke-linejoin="round" style="stroke:${s.color}" points="${s.data.map((v,i)=>`${sx(i+1).toFixed(1)},${sy(v).toFixed(1)}`).join(' ')}"/>`}
   const leg=`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}<span><i style="background:#E0332F"></i>police or gunfire</span></div>`;
   return `<div class="chartbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map(s=>s.label).join(', ')} by week">${g}</svg>${leg}</div>`;
+}
+function kpi(t){
+  const inc=t.inH.slice(4),out=t.shipOut.slice(4),ord=t.orders.slice(4),dem=T.demand.slice(4),n=inc.length||1,sumInc=inc.reduce((a,b)=>a+b,0)||1;
+  const sdD=sd(dem)||1,inv=t.invH.slice(4),bk=t.backH.slice(4);
+  return{fill:inc.reduce((a,v,i)=>a+Math.min(v,out[i]??0),0)/sumInc,bullwhip:ord.length?sd(ord)/sdD:0,avgInv:inv.reduce((a,b)=>a+b,0)/n,avgBack:bk.reduce((a,b)=>a+b,0)/n,peak:ord.length?Math.max(...ord):0,stockouts:bk.filter(v=>v>0).length,hold:t.holdC,back:t.backC,fines:t.fineC};
 }
 function ranks(){
   const k=T.cost.length-1,rows=botRuns.map(b=>({name:b.name,cost:b.cost[k]}));
@@ -575,19 +641,28 @@ function ranks(){
 const money=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
 function sd(a){const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)}
 function renderTab(){
-  const t=T.t[me],names=['Inventory','Order','Shipments','Scores'].concat(done?['Debrief']:[]);
+  const t=T.t[me],names=['Inventory','Order','Shipments','Analytics','Scores'].concat(done?['Debrief']:[]);
   $('tabs').innerHTML=names.map(n=>`<button role="tab" type="button" aria-selected="${n===tab}" data-tab="${n}">${n}</button>`).join('');
   let h='';
   if(tab==='Inventory')h=`<div class="tabhead">Stash and Backlog</div>`+chart([{data:t.invH,color:'#2F8A46',label:'Bags in stash'},{data:t.backH,color:'#E0332F',label:'Bags owed'}]);
   if(tab==='Order')h=`<div class="tabhead">Incoming Order</div>`+chart([{data:t.inH,color:'#222',label:'Incoming'}])+`<div class="tabhead">Outgoing Order</div>`+chart([{data:t.orders,color:'#5C55AE',label:'Outgoing'}]);
   if(tab==='Shipments')h=`<div class="tabhead">Incoming Shipment</div>`+chart([{data:t.shipIn,color:'#222',label:'Incoming'}])+`<div class="tabhead">Outgoing Shipment</div>`+chart([{data:t.shipOut,color:'#B9833F',label:'Outgoing'}]);
+  if(tab==='Analytics'){
+    const k=kpi(t),tot=(k.hold+k.back+k.fines)||1,sum=a=>{let c=0;return a.map(v=>c+=v)},eff=t.invH.map((v,i)=>v-t.backH[i]);
+    h=`<div class="tabhead">Your scorecard</div><div class="kpis">${[['Fill rate',Math.round(k.fill*100)+'%'],['Bullwhip',k.bullwhip.toFixed(1)+'x'],['Avg stash',k.avgInv.toFixed(1)],['Avg owed',k.avgBack.toFixed(1)],['Peak order',k.peak],['Stockout weeks',k.stockouts]].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="tabhead">Where your cost went</div><div class="kpis">${[['Holding','#2F8A46',k.hold],['Backlog','#E0332F',k.back],['Bail, bribes, hospital','#47428A',k.fines]].map(([l,c,v])=>`<div class="kpi"><b>$${money(v)}</b><span><i style="display:inline-block;width:10px;height:10px;background:${c};margin-right:4px"></i>${l}</span></div>`).join('')}</div>
+    <div class="split" role="img" aria-label="Share of cost by type"><i style="width:${k.hold/tot*100}%;background:#2F8A46"></i><i style="width:${k.back/tot*100}%;background:#E0332F"></i><i style="width:${k.fines/tot*100}%;background:#47428A"></i></div>
+    <div class="tabhead">Net stock</div>`+chart([{data:eff,color:'#2F8A46',label:'Stash minus owed'}])+
+    `<div class="tabhead">Inventory position</div>`+chart([{data:t.posH,color:'#5C55AE',label:'Stash + in transit - owed'}])+
+    `<div class="tabhead">Cumulative orders</div>`+chart([{data:sum(t.inH),color:'#222',label:'Orders received'},{data:sum(t.orders),color:'#E0332F',label:'Orders placed'}]);
+  }
   if(tab==='Scores')h=boardHTML()+`<div class="tabhead">Bot teams at week ${T.cost.length}</div><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Team</th><th>Team Cost</th></tr></thead><tbody>${ranks().map((r,i)=>`<tr class="${r.you?'you':''}"><td>${i+1}</td><td>${r.name}</td><td>${money(r.cost)}</td></tr>`).join('')}</tbody></table></div>`;
   if(tab==='Debrief'){
     const dem=T.demand.slice(4),sdD=sd(dem);
-    const rows=[0,1,2,3].map(i=>{const x=T.t[i],o=x.orders.slice(4);return `<tr class="${i===me?'you':''}"><td>${TIERS[i].role}</td><td>${Math.max(...o)}</td><td>${(sd(o)/sdD).toFixed(1)}x</td><td>${money(x.costH.reduce((a,b)=>a+b,0))}</td></tr>`}).join('');
+    const rows=[0,1,2,3].map(i=>{const x=T.t[i],o=x.orders.slice(4);return `<tr class="${i===me?'you':''}"><td>${TIERS[i].role}</td><td>${Math.max(...o)}</td><td>${(sd(o)/(sdD||1)).toFixed(1)}x</td><td>${Math.round(kpi(x).fill*100)}%</td><td>${money(x.costH.reduce((a,b)=>a+b,0))}</td></tr>`}).join('');
     const peak=Math.max(...T.t[3].orders.slice(4)),place=ranks().findIndex(r=>r.you)+1;
-    h=`<div class="tabhead">What actually happened</div>`+chart([{data:T.demand,color:'#222',label:'Stoners'},{data:T.t[0].orders,color:'#2F8A46',label:'Dealer'},{data:T.t[1].orders,color:'#5C55AE',label:'Wholesaler'},{data:T.t[2].orders,color:'#EDB021',label:'Distributor'},{data:T.t[3].orders,color:'#E0332F',label:'Grower'}])+
-    `<div class="tablewrap"><table><thead><tr><th>Tier</th><th>Peak order</th><th>Bullwhip</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Team420 placed ${place} of ${BOTS.length+1}. Customers never wanted more than ${Math.max(...T.demand)} bags in a week, and the grower still planted ${peak}. Police took ${T.lost} bags and mould, couriers and skimming took ${T.shrink} more, but most of the pain came from lead times and nobody sharing information. Bullwhip is order variability divided by customer demand variability.</p>`;
+    h=`<div class="tabhead">What actually happened</div>`+chart([{data:T.demand,color:'#222',label:'Stoners'},{data:T.t[0].orders,color:'#2F8A46',label:'Dealer'},{data:T.t[1].orders,color:'#5C55AE',label:'Wholesaler'},{data:T.t[2].orders,color:'#EDB021',label:'Distributor'},{data:T.t[3].orders,color:'#E0332F',label:'Grower'}])+`<div class="tabhead">Net stock by tier</div>`+chart([0,1,2,3].map(i=>({data:T.t[i].invH.map((v,w)=>v-T.t[i].backH[w]),color:['#2F8A46','#5C55AE','#EDB021','#E0332F'][i],label:TIERS[i].role})))+
+    `<div class="tablewrap"><table><thead><tr><th>Tier</th><th>Peak order</th><th>Bullwhip</th><th>Fill rate</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Team420 placed ${place} of ${BOTS.length+1}. Customers never wanted more than ${Math.max(...T.demand)} bags in a week, and the grower still planted ${peak}. Police took ${T.lost} bags and mould, couriers and skimming took ${T.shrink} more, but most of the pain came from lead times and nobody sharing information. Bullwhip is order variability divided by customer demand variability.</p>`;
   }
   $('tabbody').innerHTML=h;
 }
@@ -613,14 +688,23 @@ $('board').addEventListener('submit',e=>{e.preventDefault();submit()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab()}});
 $('comic').addEventListener('click',e=>{if(e.target.id==='dismiss'){showNext();if($('comic').hidden&&!done)$('orderQty')?.focus()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
-$('restart').addEventListener('click',newGame);
+$('restart').addEventListener('click',()=>{newGame();fetchBoard()});
+$('mode').innerHTML='<option value="">Game settings</option>'+Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">Practice: ${p.label}</option>`).join('');
+$('mode').addEventListener('change',e=>{practice=e.target.value;newGame();fetchBoard()});
+$('joinForm').addEventListener('submit',e=>{e.preventDefault();const c=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href=inviteURL(c)});
+$('acctBtn').addEventListener('click',async()=>{if(!session)return showAuth();const t=session.access_token;authFetch('logout',{},t).catch(()=>{});setSession(null);profile=null;$('dash').hidden=true;document.querySelector('.game').hidden=false;renderAcct()});
+$('dashBtn').addEventListener('click',()=>{const d=$('dash'),show=d.hidden;d.hidden=!show;document.querySelector('.game').hidden=show;paused=show;$('pause').textContent=show?'Resume':'Pause';if(show)renderDash()});
+$('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.dataset.code,a=b.dataset.act;
+  if(a==='copy'){const u=inviteURL(c);try{await navigator.clipboard.writeText(u);b.textContent='Copied'}catch{b.textContent=u}return}
+  if(a==='csv')return exportCSV(c);
+  if(a==='close'||a==='open'){await sb('/rest/v1/rpc/set_game_status',{method:'POST',body:JSON.stringify({p_code:c,p_status:a==='close'?'closed':'open'})});return renderDash()}
+  if(a==='remove'){await sb('/rest/v1/rpc/remove_score',{method:'POST',body:JSON.stringify({p_code:c,p_player:b.dataset.player})});renderDash()}});
 $('mcDog').innerHTML=doggy();
 $('beat').addEventListener('click',async e=>{initAudio();await ac.resume();soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundOn);bus.gain.value=soundOn?.55:0;if(soundOn)nextT=ac.currentTime+.05;else clip.pause()});
 setInterval(()=>{if(ac)pump()},40);
 $('role').addEventListener('change',e=>{me=+e.target.value;newGame()});
 $('player').addEventListener('change',e=>{myName=cleanName(e.target.value)||myName;e.target.value=myName;store('eweed_name',myName);$('teamName').textContent=myName;report()});
 $('copyLink').addEventListener('click',async e=>{const b=e.currentTarget,url=inviteURL(roomCode);try{await navigator.clipboard.writeText(url);b.textContent='Copied'}catch{b.textContent=url}setTimeout(()=>b.textContent='Copy invite link',2500)});
-$('newRoom').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{const code=await sb('/rest/v1/rpc/create_room',{method:'POST',body:JSON.stringify({p_heat:$('heat').value})});location.href=inviteURL(code)}catch{b.disabled=false;$('roomState').textContent='Could not create a room. Try again.'}});
 setInterval(()=>{
   if(paused||busy||done||!$('comic').hidden)return;
   remain--;$('time').textContent=remain;
@@ -635,14 +719,35 @@ const cleanName=s=>String(s).replace(/\s+/g,' ').trim().slice(0,24);
 function load(k){try{return localStorage.getItem(k)}catch{return null}}
 function store(k,v){try{localStorage.setItem(k,v)}catch{}}
 const inviteURL=c=>location.origin+location.pathname+'?room='+c;
+let session=null,profile=null,roomOk=false,roomClosed=false,needAccount=false;
+function setSession(v){
+  session=v;
+  if(v){v.expires_at=v.expires_at||Math.floor(Date.now()/1000)+(v.expires_in||3600);store('eweed_session',JSON.stringify(v))}
+  else try{localStorage.removeItem('eweed_session')}catch{}
+}
+async function authFetch(path,body,token){
+  const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',signal:AbortSignal.timeout(9000),headers:{apikey:KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body||{})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Something went wrong. Try again.');
+  return j;
+}
+async function token(){
+  if(!session)return null;
+  if(Date.now()/1000<session.expires_at-60)return session.access_token;
+  try{setSession(await authFetch('token?grant_type=refresh_token',{refresh_token:session.refresh_token}));return session.access_token}
+  catch{setSession(null);profile=null;renderAcct();return null}
+}
 async function sb(path,opts={}){
-  const r=await fetch(SB+path,{...opts,signal:AbortSignal.timeout(6000),headers:{apikey:KEY,'Content-Type':'application/json'}});
-  if(!r.ok)throw new Error('supabase '+r.status);
+  const t=await token();
+  const r=await fetch(SB+path,{...opts,signal:AbortSignal.timeout(6000),headers:{apikey:KEY,'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})}});
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||'supabase '+r.status)}
   return r.json();
 }
 function report(){
-  if(!online||!T.cost.length)return;
-  sb('/rest/v1/rpc/report_progress',{method:'POST',body:JSON.stringify({p_room:roomCode,p_player:myName,p_token:myToken,p_role:me,p_week:Math.min(week,LAST),p_team_cost:T.cost.at(-1),p_bags_lost:T.lost+T.shrink,p_finished:done})})
+  if(!online||!T.cost.length||practice||roomClosed)return;
+  if(needAccount&&!session){$('roomState').textContent='Log in to get on this leaderboard';return}
+  const k=kpi(T.t[me]);
+  sb('/rest/v1/rpc/report_progress2',{method:'POST',body:JSON.stringify({p_room:roomCode,p_player:myName,p_token:myToken,p_role:me,p_week:Math.min(week,LAST),p_team_cost:T.cost.at(-1),p_bags_lost:T.lost+T.shrink,p_finished:done,p_metrics:{fill:+k.fill.toFixed(3),bullwhip:+k.bullwhip.toFixed(2),peak:k.peak,hold:k.hold,back:k.back,fines:k.fines,mode:cfg.label||''}})})
    .then(ok=>{if(!ok)$('roomState').textContent='That name is taken here. Pick another.';else fetchBoard()})
    .catch(()=>{$('roomState').textContent='Scoreboard unreachable, game still works'});
 }
@@ -651,9 +756,92 @@ async function fetchBoard(){
   try{
     board=await sb(`/rest/v1/scores?room_code=eq.${roomCode}&select=player,role,week,team_cost,bags_lost,finished&limit=300`);
     board.sort((a,b)=>(b.finished-a.finished)||(a.finished?a.team_cost-b.team_cost:b.week-a.week||a.team_cost-b.team_cost));
-    $('roomState').textContent=`${board.length} ${board.length===1?'player':'players'}, ${heat} heat`;
+    $('roomState').textContent=practice?'Practice, not scored':roomClosed?'Game closed by the teacher':`${board.length} ${board.length===1?'player':'players'}, ${roomCfg.label}`;
     if(tab==='Scores')renderTab();
   }catch{}
+}
+/* ---------- accounts ---------- */
+function renderAcct(){
+  $('acctBtn').textContent=session?`Log out (${profile?.display_name||'player'})`:'Log in or register';
+  $('dashBtn').hidden=!session;
+  $('dashBtn').textContent=profile?.role==='teacher'?'Teacher dashboard':'My games';
+  const p=$('player');p.disabled=!!profile;
+  if(profile){myName=profile.display_name;p.value=myName;$('teamName').textContent=myName}
+}
+async function loadProfile(){
+  if(!session)return;
+  try{const r=await sb(`/rest/v1/profiles?id=eq.${session.user.id}&select=display_name,role`);profile=r[0]||null}catch{}
+  renderAcct();
+}
+function showAuth(mode='login'){
+  const reg=mode==='register',b=$('authBox');
+  b.innerHTML=`<form class="authcard" id="authForm" novalidate><h2>${reg?'Register':'Log in'}</h2>
+  ${reg?`<label for="aName">Player name<input id="aName" maxlength="24" autocomplete="nickname" required></label>`:''}
+  <label for="aEmail">Email<input id="aEmail" type="email" autocomplete="email" required></label>
+  <label for="aPass">Password<input id="aPass" type="password" minlength="6" autocomplete="${reg?'new-password':'current-password'}" required></label>
+  ${reg?`<div class="seg" role="radiogroup" aria-label="Account type"><label for="aPlayer"><input id="aPlayer" type="radio" name="aRole" value="player" checked> Player</label><label for="aTeacher"><input id="aTeacher" type="radio" name="aRole" value="teacher"> Teacher</label></div>`:''}
+  <p class="autherr" id="aErr" hidden></p>
+  <div class="authrow"><button class="btn" type="submit">${reg?'Create account':'Log in'}</button><button class="btn alt" id="aSwap" type="button">${reg?'I have an account':'New here? Register'}</button><button class="btn alt" id="aClose" type="button">Close</button></div></form>`;
+  b.hidden=false;$('aSwap').onclick=()=>showAuth(reg?'login':'register');$('aClose').onclick=()=>{b.hidden=true};
+  $('authForm').onsubmit=async e=>{
+    e.preventDefault();const err=$('aErr');err.hidden=true;
+    const email=$('aEmail').value.trim(),password=$('aPass').value,name=reg?cleanName($('aName').value):'';
+    if(!email||password.length<6||(reg&&!name)){err.textContent='Fill in every field. Passwords need at least 6 characters.';err.hidden=false;return}
+    try{
+      const j=reg?await authFetch('signup',{email,password,data:{display_name:name,role:document.querySelector('[name=aRole]:checked').value}}):await authFetch('token?grant_type=password',{email,password});
+      if(!j.access_token){err.textContent='Account created. Check your email to confirm it, then log in.';err.hidden=false;return}
+      setSession(j);await loadProfile();b.hidden=true;report();if(!$('dash').hidden)renderDash();
+    }catch(x){err.textContent=x.message;err.hidden=false}
+  };
+  $(reg?'aName':'aEmail').focus();
+}
+const money2=v=>'$'+money(+v);
+function roomSummary(r){return `${({local:'Local info',pos:'Shared sales',full:'Full visibility'})[r.visibility]}, ${r.lead_time} wk lead time, ${r.heat==='none'?'no police':r.heat+' police'}, ${r.demand} demand, ${r.weeks} weeks, ${r.order_secs}s orders`}
+async function renderDash(){
+  const d=$('dash');d.innerHTML='<div class="dashcard"><h2>Loading</h2></div>';
+  try{
+    if(profile?.role==='teacher'){
+      const rooms=await sb(`/rest/v1/rooms?owner=eq.${session.user.id}&select=*&order=created_at.desc&limit=50`);
+      const scores=rooms.length?await sb(`/rest/v1/scores?room_code=in.(${rooms.map(r=>r.code).join(',')})&select=room_code,player,role,week,team_cost,bags_lost,finished,metrics&limit=1000`):[];
+      d.innerHTML=`<div class="dashcard"><h2>Create a game</h2><form class="dashform" id="gameForm" novalidate>
+        <label for="gName">Game name<input id="gName" maxlength="60" value="Section E, round 1"></label>
+        <label for="gPreset">Start from a mode<select id="gPreset">${Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}</option>`).join('')}</select></label>
+        <label for="gVis">Information<select id="gVis"><option value="local">Local only</option><option value="pos">Shared sales data</option><option value="full">Full visibility</option></select></label>
+        <label for="gLead">Lead time<select id="gLead"><option value="2">2 weeks</option><option value="1">1 week</option></select></label>
+        <label for="gHeat">Police heat<select id="gHeat"><option value="none">None</option><option value="chill">Chill</option><option value="spicy">Spicy</option><option value="narcos">Full Narcos</option></select></label>
+        <label for="gDemand">Demand<select id="gDemand"><option value="spike">4/20 spike</option><option value="step">Classic step</option><option value="noisy">Volatile</option></select></label>
+        <label for="gWeeks">Weeks<select id="gWeeks"><option>42</option><option>36</option><option>24</option></select></label>
+        <label for="gSecs">Seconds per order<input id="gSecs" type="number" min="10" max="120" value="20"></label>
+        <label for="gHold">Holding cost per bag<input id="gHold" type="number" min="0" max="10" step="0.1" value="0.5"></label>
+        <label for="gBack">Backlog cost per bag<input id="gBack" type="number" min="0" max="10" step="0.1" value="1"></label>
+        <label for="gBots">Bot teammates<select id="gBots"><option value="mixed">Average</option><option value="smart">Disciplined</option><option value="panic">Panicky</option></select></label>
+        <label for="gReq">Who can score<select id="gReq"><option value="0">Anyone with the code</option><option value="1">Registered players only</option></select></label>
+        <button class="btn" type="submit">Create game and get a code</button><p class="autherr" id="gErr" hidden></p></form></div>
+        <div class="dashcard"><h2>Your games</h2>${rooms.length?'':'<p>No games yet. Create one and share the code with your class.</p>'}${rooms.map(r=>gameCard(r,scores.filter(x=>x.room_code===r.code))).join('')}</div>`;
+      const fill=()=>{const p={...BASE,...PRESETS[$('gPreset').value]};$('gVis').value=p.visibility;$('gLead').value=p.lead;$('gHeat').value=p.heat;$('gDemand').value=p.demand;$('gWeeks').value=p.weeks};
+      $('gPreset').onchange=fill;fill();
+      $('gameForm').onsubmit=async e=>{e.preventDefault();try{
+        await sb('/rest/v1/rpc/create_game',{method:'POST',body:JSON.stringify({p_name:$('gName').value||'Untitled game',p_heat:$('gHeat').value,p_visibility:$('gVis').value,p_lead_time:+$('gLead').value,p_demand:$('gDemand').value,p_weeks:+$('gWeeks').value,p_order_secs:Math.min(120,Math.max(10,+$('gSecs').value||20)),p_hold_cost:Math.min(10,Math.max(0,+$('gHold').value||0)),p_back_cost:Math.min(10,Math.max(0,+$('gBack').value||0)),p_bots:$('gBots').value,p_require_account:$('gReq').value==='1'})});renderDash()
+      }catch(x){$('gErr').textContent=x.message;$('gErr').hidden=false}};
+      d.dataset.csv=JSON.stringify(scores);
+    }else{
+      const mine=await sb(`/rest/v1/scores?user_id=eq.${session.user.id}&select=room_code,role,week,team_cost,finished,metrics,updated_at&order=updated_at.desc&limit=100`);
+      d.innerHTML=`<div class="dashcard"><h2>My games</h2>${mine.length?`<div class="tablewrap"><table><thead><tr><th>Game</th><th>Role</th><th>Team cost</th><th>Fill rate</th><th>Bullwhip</th><th>Week</th></tr></thead><tbody>${mine.map(g=>`<tr><td>${esc(g.room_code)}</td><td>${esc(TIERS[g.role]?.role??'')}</td><td>${money(+g.team_cost)}</td><td>${g.metrics?.fill!=null?Math.round(g.metrics.fill*100)+'%':'-'}</td><td>${g.metrics?.bullwhip??'-'}</td><td>${g.finished?'Done':g.week}</td></tr>`).join('')}</tbody></table></div>`:'<p>No games yet. Enter a game code above and place your first order.</p>'}</div>`;
+    }
+  }catch(x){d.innerHTML=`<div class="dashcard"><h2>Could not load this</h2><p>${esc(x.message)}</p></div>`}
+}
+function gameCard(r,list){
+  const sorted=[...list].sort((a,b)=>(b.finished-a.finished)||a.team_cost-b.team_cost),done=sorted.filter(x=>x.finished),max=Math.max(1,...done.map(x=>+x.team_cost)),avg=done.length?done.reduce((a,x)=>a+ +x.team_cost,0)/done.length:0;
+  return `<article class="dashcard" style="background:var(--paper)"><div class="gamehead"><div><span class="gamecode">${esc(r.code)}</span> <b>${esc(r.name||'Untitled game')}</b></div><div class="authrow">
+    <button class="btn alt" type="button" data-act="copy" data-code="${esc(r.code)}">Copy invite link</button><button class="btn alt" type="button" data-act="csv" data-code="${esc(r.code)}">Export CSV</button><button class="btn alt" type="button" data-act="${r.status==='open'?'close':'open'}" data-code="${esc(r.code)}">${r.status==='open'?'Close game':'Reopen game'}</button></div></div>
+    <p style="margin:0">${esc(roomSummary(r))}. ${list.length} joined, ${done.length} finished${done.length?`, average team cost ${money2(avg)}`:''}.</p>
+    ${done.slice(0,12).map(x=>`<div class="barrow"><span>${esc(x.player)}</span><i style="width:${x.team_cost/max*100}%"></i><span>${money(+x.team_cost)}</span></div>`).join('')}
+    ${sorted.length?`<div class="tablewrap"><table><thead><tr><th>Player</th><th>Role</th><th>Team cost</th><th>Fill rate</th><th>Bullwhip</th><th>Bags lost</th><th>Week</th><th></th></tr></thead><tbody>${sorted.map(x=>`<tr><td>${esc(x.player)}</td><td>${esc(TIERS[x.role]?.role??'')}</td><td>${money(+x.team_cost)}</td><td>${x.metrics?.fill!=null?Math.round(x.metrics.fill*100)+'%':'-'}</td><td>${esc(x.metrics?.bullwhip??'-')}</td><td>${x.bags_lost}</td><td>${x.finished?'Done':x.week}</td><td><button class="btn alt" type="button" data-act="remove" data-code="${esc(r.code)}" data-player="${esc(x.player)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:''}</article>`;
+}
+function exportCSV(code){
+  const rows=JSON.parse($('dash').dataset.csv||'[]').filter(x=>x.room_code===code),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv=[['player','role','team_cost','fill_rate','bullwhip','peak_order','holding','backlog','penalties','bags_lost','week','finished'].join(',')].concat(rows.map(x=>[x.player,TIERS[x.role]?.role,x.team_cost,x.metrics?.fill,x.metrics?.bullwhip,x.metrics?.peak,x.metrics?.hold,x.metrics?.back,x.metrics?.fines,x.bags_lost,x.week,x.finished].map(q).join(','))).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`eweed-${code}.csv`;a.click();URL.revokeObjectURL(a.href);
 }
 function boardHTML(){
   const head=`<div class="tabhead">Room ${esc(roomCode)} leaderboard</div>`;
@@ -666,15 +854,19 @@ async function boot(){
   myName=load('eweed_name')||`Stoner ${100+Math.floor(Math.random()*900)}`;store('eweed_name',myName);
   myToken=load('eweed_token')||crypto.randomUUID();store('eweed_token',myToken);
   $('player').value=myName;$('teamName').textContent=myName;
+  try{const v=JSON.parse(load('eweed_session')||'null');if(v?.refresh_token)session=v}catch{}
+  if(session)await loadProfile();
+  let missing=false;
   try{
-    let rows=await sb(`/rest/v1/rooms?code=eq.${roomCode}&select=code,heat,seed`);
-    if(!rows.length){roomCode='KUSH';rows=await sb('/rest/v1/rooms?code=eq.KUSH&select=code,heat,seed')}
-    heat=rows[0].heat;roomSeed=rows[0].seed;online=true;
+    let rows=await sb(`/rest/v1/rooms?code=eq.${roomCode}&select=*`);
+    if(!rows.length){missing=true;roomCode='KUSH';rows=await sb('/rest/v1/rooms?code=eq.KUSH&select=*')}
+    const r=rows[0];roomSeed=r.seed;online=true;roomClosed=r.status==='closed';needAccount=r.require_account;
+    roomCfg={visibility:r.visibility,lead:r.lead_time,heat:r.heat,demand:r.demand,weeks:r.weeks,secs:r.order_secs,hold:+r.hold_cost,back:+r.back_cost,bots:r.bots,label:r.name||'Narco Classic'};
   }catch{
     roomSeed=Math.floor(Math.random()*1e9);$('roomState').textContent='Scoreboard offline, playing solo';
   }
   $('roomCode').textContent=roomCode;$('comp').textContent='game420'+roomCode.toLowerCase();
-  newGame();fetchBoard();
+  newGame();await fetchBoard();if(missing)$('roomState').textContent='Code not found. You are in KUSH.';
   setInterval(()=>{if(!document.hidden)fetchBoard()},12000);
 }
 boot();
