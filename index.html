@@ -474,6 +474,8 @@ function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week
 
 /* ---------- sound: original beat, synthesized in the browser ---------- */
 let ac,bus,noiseBuf,soundOn=false,step=0,nextT=0;
+const clip=new Audio('assets/420-clip.mp3');clip.preload='none';clip.volume=.9;
+clip.addEventListener('ended',()=>{if(bus)bus.gain.value=soundOn?.55:0});
 const SIXTEENTH=60/88/4;
 function initAudio(){
   if(ac)return;
@@ -509,7 +511,7 @@ function sting(type){
   const t=ac.currentTime+.02;
   if(type==='shot'){noise(t,.35,1,300);tone(160,t,.4,'sawtooth',.5,40)}
   else if(type==='seize'||type==='raid'||type==='arrest'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
-  else if(type==='fourtwenty'){[0,.2,.4,.75].forEach(d=>[311,466,622].forEach(f=>tone(f,t+d,.17,'sawtooth',.11)))}
+  else if(type==='fourtwenty'){bus.gain.value=.1;clip.currentTime=0;clip.play().catch(()=>{bus.gain.value=.55})}
   else tone(300,t,.5,'triangle',.28,70);
 }
 
@@ -613,7 +615,7 @@ $('comic').addEventListener('click',e=>{if(e.target.id==='dismiss'){showNext();i
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',newGame);
 $('mcDog').innerHTML=doggy();
-$('beat').addEventListener('click',async e=>{initAudio();await ac.resume();soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundOn);bus.gain.value=soundOn?.55:0;if(soundOn)nextT=ac.currentTime+.05});
+$('beat').addEventListener('click',async e=>{initAudio();await ac.resume();soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundOn);bus.gain.value=soundOn?.55:0;if(soundOn)nextT=ac.currentTime+.05;else clip.pause()});
 setInterval(()=>{if(ac)pump()},40);
 $('role').addEventListener('change',e=>{me=+e.target.value;newGame()});
 $('player').addEventListener('change',e=>{myName=cleanName(e.target.value)||myName;e.target.value=myName;store('eweed_name',myName);$('teamName').textContent=myName;report()});
