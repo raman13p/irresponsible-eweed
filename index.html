@@ -415,6 +415,7 @@ function scene(n){
   if(n.type==='shot')return `<div class="scene bang">${burst()}<div class="big">BANG!</div>${a('x')}</div>`;
   if(n.type==='arrest')return `<div class="scene police"><div class="big">BUSTED!</div>${a('sad')}<div class="bars"></div></div>`;
   if(n.type==='raid')return `<div class="scene police"><div class="big">OPEN UP!</div>${a('sad')}${cop}<div class="crate">${crate('?','EVIDENCE')}</div></div>`;
+  if(n.type==='tipoff')return `<div class="scene police"><div class="big">TIP-OFF!</div>${a('sad')}${cop}<div class="crate">${crate(n.qty,'EVIDENCE')}</div></div>`;
   if(n.type==='fbi')return `<div class="scene police"><div class="big" style="color:var(--cop)">FBI!</div>${a('sad')}<div class="bars"></div><div class="crate">${crate('0','EMPTY')}</div></div>`;
   if(n.type==='seize')return `<div class="scene police"><div class="big">WEE-OO!</div><div class="crate">${crate(n.qty)}</div><div class="tape">SEIZED</div>${car}</div>`;
   if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
@@ -547,9 +548,22 @@ function applyEvents(T,w,EV){
     T.news.push(n);
   }
 }
+function stashLimit(t){const seen=t.inH.slice(-4),avg=seen.length?seen.reduce((a,b)=>a+b,0)/seen.length:4;return Math.max(30,5*avg)}
+function tipOffs(T,w){
+  /* a stash far above normal draws attention. Odds rise with the excess, and the same seed gives every player the same result */
+  const scale={none:0,chill:.3,spicy:1,narcos:1.3}[T.live?liveHeat:heat]||0;
+  if(!scale||w<7)return;
+  T.t.forEach((t,i)=>{
+    const limit=stashLimit(t);if(t.inv<=limit)return;
+    const r=mulberry((roomSeed^(w*131+i*977))|0),odds=Math.min(.45,.06+.35*(t.inv-limit)/limit)*scale;
+    if(r()>odds)return;
+    const q=Math.ceil(t.inv*(.5+.3*r()));t.inv-=q;T.lost+=q;t.tipoffs=(t.tipoffs||0)+1;
+    T.news.push({type:'tipoff',tier:i,qty:q,major:i===me,bad:true,title:`Police got a tip about ${TIERS[i].name}'s stash`,body:`Too much stock draws attention. They took ${q} bags. Keep your stash closer to normal.`});
+  });
+}
 function openWeek(T,w,EV){
   T.week=w;T.news=[];T.bonus=0;
-  applyEvents(T,w,EV);
+  applyEvents(T,w,EV);tipOffs(T,w);
   T.t.forEach((t,i)=>{
     const was=t.offRun||0;t.offRun=t.jail>0||t.hosp>0?was+1:0;
     if(t.jail>0)t.inJail=true;
@@ -654,8 +668,8 @@ function startWeek(){
   render();mcSay();if(!replaying)momentChecks();showNext();
   if(teamMode&&isLocked()&&!submitted)submitTeam();
 }
-const CAPS={fbi:['the whole stash, gone','federal problems','safety stock has left the building'],seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
-const LINES={fbi:'The feds took everything. Whole tier down, baby.',seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
+const CAPS={tipoff:['the neighbours noticed','safety stock, unsafe amount','nobody needs that many bags'],fbi:['the whole stash, gone','federal problems','safety stock has left the building'],seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
+const LINES={tipoff:'Big stash, big attention. Stay smooth, baby.',fbi:'The feds took everything. Whole tier down, baby.',seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
 const QUIET=['Order what you need, not what you fear.','Lead time is two weeks of pure suspense.','Remember the bags you already ordered.','Stay smooth. The bullwhip loves panic.','Backlog costs double. Stash costs half. Think on that.'];
 function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week%QUIET.length]}
 
@@ -735,7 +749,7 @@ function sting(type){
   if(!soundOn||type==='fourtwenty')return;
   const t=ac.currentTime+.02;
   if(type==='shot'){noise(t,.35,1,300);tone(160,t,.4,'sawtooth',.5,40)}
-  else if(type==='seize'||type==='raid'||type==='arrest'||type==='fbi'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
+  else if(type==='seize'||type==='raid'||type==='arrest'||type==='fbi'||type==='tipoff'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
   else tone(300,t,.5,'triangle',.28,70);
 }
 
@@ -758,6 +772,7 @@ function hintText(){
   if(me>0&&T.t[me-1].offRun>0)return `${TIERS[me-1].name} is out, so your bags cannot move. Slow your orders or stock will pile up.`;
   if(me<3&&T.t[me+1].offRun>0)return `${TIERS[me+1].name} is out, so bags will be late. Do not panic-order to cover it.`;
   if(t.incoming>avg*1.5+1)return `Orders jumped to ${t.incoming}. It may be a blip, so do not match it fully yet.`;
+  if(heat!=='none'&&t.inv>stashLimit(t))return `Your stash of ${t.inv} is drawing attention. Above ${Math.round(stashLimit(t))} bags, police tip-offs get likelier.`;
   if(pos>cover*1.4)return `You have ${pos} bags in hand or on the way. Order small this week.`;
   if(t.back>0&&pos<cover)return `You owe ${t.back}, with ${coming} on the way. Order a little above demand to recover.`;
   if(t.inv<avg)return `Stash is thin. Keep orders near ${Math.round(avg)} a week, plus a small buffer.`;
@@ -839,6 +854,7 @@ function analyzeGame(){
   if(under.length)add(false,'Ordered too little while behind',`Weeks ${list(under)}: you owed bags but cut your order below what recovery needed.`,'While you have backlog, keep ordering at least current demand so the shortage does not grow.');
   const blockedW=(t.blockH||[]).slice(from).map((b,i)=>b&&free[i]&&o[i]>avgAll+2?wk(i):0).filter(Boolean);
   if(blockedW.length)add(false,'Kept ordering into a blocked chain',`Weeks ${list(blockedW)}: the tier below you was out, but you kept ordering above your usual level.`,'When your customer is down, cut orders. Stock you cannot move only adds storage cost.');
+  if(t.tipoffs)add(false,'Drew police attention',`Your oversized stash got tipped off ${t.tipoffs} ${t.tipoffs===1?'time':'times'}.`,'Excess stock is a risk as well as a cost. Keep inventory close to what your lead time needs.');
   if(k.bullwhip>2)add(false,'Zig-zag ordering',`Your orders swung ${k.bullwhip.toFixed(1)} times as much as customer demand.`,'Change orders in small steps. Every jump you make gets bigger upstream.');
   if(k.stockouts>inc.length*.3)add(false,'Ran out too often',`You owed bags in ${k.stockouts} of ${inc.length} weeks.`,`Backlog costs $${BACK.toFixed(2)} a bag against $${HOLD.toFixed(2)} for stock, so a little more safety stock pays off.`);
   const avgInc=inc.reduce((a,b)=>a+b,0)/(inc.length||1);
