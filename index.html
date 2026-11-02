@@ -348,6 +348,10 @@ const HEAT={none:0,chill:.18,spicy:.36,narcos:.55};
 let LAST=42,HOLD=.5,BACK=1,WEEK_SECS=20,LEAD=2,DEM=[];
 const BAIL=40,HOSPITAL=80,START_ORDERS={0:4,1:4,2:4,3:4};
 const PRESETS={
+ basic1:{group:'Basic simulations',label:'Game 1: Local Information',note:'Classic beer game. You see only your own position.',heat:'none',demand:'step',visibility:'local',weeks:36},
+ basic2:{group:'Basic simulations',label:'Game 2: Full Information',note:'Classic beer game. Everyone sees everything.',heat:'none',demand:'step',visibility:'full',weeks:36},
+ basic3:{group:'Basic simulations',label:'Game 3: Shared Sales Data',note:'Classic beer game. Everyone sees customer demand.',heat:'none',demand:'step',visibility:'pos',weeks:36},
+ basic4:{group:'Basic simulations',label:'Game 4: Short Lead Time',note:'Classic beer game with 1-week delays.',heat:'none',demand:'step',lead:1,weeks:36},
  narco:{label:'Narco Classic',note:'Local information, police and chaos on.',heat:'spicy'},
  full:{label:'Full Visibility',note:'Everyone sees all stock, orders and sales.',visibility:'full'},
  pos:{label:'Shared Sales Data',note:'Everyone sees real customer demand.',visibility:'pos'},
@@ -546,11 +550,23 @@ function applyEvents(T,w,EV){
 function openWeek(T,w,EV){
   T.week=w;T.news=[];T.bonus=0;
   applyEvents(T,w,EV);
+  T.t.forEach((t,i)=>{
+    t.offRun=t.jail>0||t.hosp>0?(t.offRun||0)+1:0;
+    if(t.offRun===2)T.news.push({type:'standin',tier:i,major:false,bad:true,line:i===0?`A rival dealer popped up and took 40% of ${TIERS[0].name}'s customers. A temporary runner is moving half the stock at $1 a bag.`:`${TIERS[i].name} is still out, so a temporary runner stepped in. Half speed, $1 a bag.`});
+  });
   const d=Math.max(0,baseDemand(w)+T.bonus+T.dem.filter(m=>w<m.until).reduce((a,m)=>a+m.delta,0));T.demand.push(d);
   T.t.forEach((t,i)=>{
     let got=0;if(t.hold>0)t.hold--;else while(t.shipPipe.length>LEAD-1)got+=t.shipPipe.shift();t.inv+=got;t.shipIn.push(got);
-    const inc=i===0?d:T.t[i-1].ordPipe.shift();t.incoming=inc;t.inH.push(inc);
-    const want=inc+t.back,off=t.jail>0||t.hosp>0,ship=off?0:Math.min(t.inv,want);
+    let inc=i===0?d:T.t[i-1].ordPipe.shift();
+    /* someone is out: on week 1 nothing moves, from week 2 a temporary runner moves half at $1 a bag, and a rival takes 40% of retail */
+    const out=t.offRun||0,standIn=out>=2,low=i>0?T.t[i-1]:null,lowOut=low?.offRun||0;
+    if(i===0&&standIn){const gone=Math.floor(inc*.4);inc-=gone;T.walked=(T.walked||0)+gone}
+    t.incoming=inc;t.inH.push(inc);
+    const want=inc+t.back;let cap=want;
+    if(out)cap=standIn?Math.ceil(want*.5):0;
+    if(lowOut)cap=Math.min(cap,lowOut>=2?Math.ceil(want*.5):0);
+    (t.blockH=t.blockH||[]).push(lowOut>0);
+    const ship=Math.min(t.inv,cap);if(standIn)t.fine+=ship;
     t.inv-=ship;t.back=want-ship;t.shipOut.push(ship);
     if(i>0)T.t[i-1].shipPipe.push(ship);
   });
@@ -714,6 +730,8 @@ function hintText(){
   const seen=t.inH.slice(-4),avg=seen.reduce((a,b)=>a+b,0)/seen.length,cover=avg*(2*LEAD+1)+4,pos=t.inv-t.back+coming;
   if(t.jail>0||t.hosp>0||t.broke>0)return 'No order this week. Plan your next move.';
   if(t.rookie>0)return 'Cousin Pintu is ordering. Expect a pile of stock soon.';
+  if(me>0&&T.t[me-1].offRun>0)return `${TIERS[me-1].name} is out, so your bags cannot move. Slow your orders or stock will pile up.`;
+  if(me<3&&T.t[me+1].offRun>0)return `${TIERS[me+1].name} is out, so bags will be late. Do not panic-order to cover it.`;
   if(t.incoming>avg*1.5+1)return `Orders jumped to ${t.incoming}. It may be a blip, so do not match it fully yet.`;
   if(pos>cover*1.4)return `You have ${pos} bags in hand or on the way. Order small this week.`;
   if(t.back>0&&pos<cover)return `You owe ${t.back}, with ${coming} on the way. Order a little above demand to recover.`;
@@ -788,11 +806,14 @@ function analyzeGame(){
   const over=[],under=[],blind=[];
   o.forEach((v,i)=>{if(!free[i])return;if(v>=rec[i]+5&&v>rec[i]*1.6)over.push(wk(i));if(v<=rec[i]-5&&v<rec[i]*.5&&back[i]>0)under.push(wk(i));if(pre[i]>tgt[i]*1.5&&v>inc[i])blind.push(wk(i))});
   const k=kpi(t),out=[],list=a=>a.length>8?`${a.slice(0,8).join(', ')} and ${a.length-8} more`:a.join(', '),add=(good,title,detail,tip)=>out.push({good,title,detail,tip});
+  const avgAll=inc.reduce((a,b)=>a+b,0)/(inc.length||1);
   const chased=SPIKES.filter(x=>{const span=SHAPES[x.shape].length,during=t.inH.slice(x.w-1,x.w-1+span),after=t.orders.slice(x.w-1,x.w+span+2);return after.length&&Math.max(...after)>Math.max(...during)*1.25});
   if(chased.length)add(false,'Chased the spike',`After ${chased.map(x=>x.name).join(' and ')}, you ordered more than the rush itself needed.`,'Ask whether a jump will last before you match it. Order towards the average, then adjust as you learn.');
   if(blind.length)add(false,'Forgot what was already on the way',`Weeks ${list(blind)}: you ordered more than you received while plenty was already in the pipeline.`,'Before each order, add stash and bags in transit, then subtract what you owe. That is your inventory position.');
   if(over.length)add(false,'Over-ordered',`Weeks ${list(over)}: your order was well above the recommended level.`,'Size each order to cover demand plus the gap to your target position, and close that gap slowly.');
   if(under.length)add(false,'Ordered too little while behind',`Weeks ${list(under)}: you owed bags but cut your order below what recovery needed.`,'While you have backlog, keep ordering at least current demand so the shortage does not grow.');
+  const blockedW=(t.blockH||[]).slice(from).map((b,i)=>b&&free[i]&&o[i]>avgAll+2?wk(i):0).filter(Boolean);
+  if(blockedW.length)add(false,'Kept ordering into a blocked chain',`Weeks ${list(blockedW)}: the tier below you was out, but you kept ordering above your usual level.`,'When your customer is down, cut orders. Stock you cannot move only adds storage cost.');
   if(k.bullwhip>2)add(false,'Zig-zag ordering',`Your orders swung ${k.bullwhip.toFixed(1)} times as much as customer demand.`,'Change orders in small steps. Every jump you make gets bigger upstream.');
   if(k.stockouts>inc.length*.3)add(false,'Ran out too often',`You owed bags in ${k.stockouts} of ${inc.length} weeks.`,`Backlog costs $${BACK.toFixed(2)} a bag against $${HOLD.toFixed(2)} for stock, so a little more safety stock pays off.`);
   const avgInc=inc.reduce((a,b)=>a+b,0)/(inc.length||1);
@@ -890,7 +911,8 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
 $('comic').addEventListener('click',e=>{if(e.target.closest('.panel')){comicStamp++;showNext()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>{newGame();fetchBoard()});
-$('mode').innerHTML=$('homeMode').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}: ${p.note}</option>`).join('');
+const presetOptions=(notes,skip=[])=>{const groups={};Object.entries(PRESETS).forEach(([k,p])=>{if(skip.includes(k))return;(groups[p.group||'Mary Jane simulations']=groups[p.group||'Mary Jane simulations']||[]).push(`<option value="${k}">${p.label}${notes?': '+p.note:''}</option>`)});return Object.entries(groups).map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('')};
+$('mode').innerHTML=$('homeMode').innerHTML=presetOptions(true);$('homeMode').value='basic1';
 $('mode').addEventListener('change',e=>{practice=e.target.value;newGame();fetchBoard()});
 $('joinForm').addEventListener('submit',e=>{e.preventDefault();const c=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href=inviteURL(c)});
 $('acctBtn').addEventListener('click',async()=>{if(!session)return showAuth();const t=session.access_token;authFetch('logout',{},t).catch(()=>{});setSession(null);profile=null;renderAcct();if(viewNow==='dash')setView(viewBefore==='dash'?'home':viewBefore)});
@@ -1161,7 +1183,7 @@ async function renderDash(){
     const url=lastCreated?inviteURL(lastCreated):'';
     d.innerHTML=`${lastCreated?`<div class="created"><div><div>Your game is ready. Share this code:</div><span class="gamecode">${esc(lastCreated)}</span></div><span class="linktext">${esc(url)}</span><div class="authrow"><button class="btn" type="button" data-act="copy" data-code="${esc(lastCreated)}">Copy invite link</button><a class="btn alt" href="${esc(url)}">Play this game</a></div></div>`:''}
       <div class="dashcard"><h2>Create a game</h2><p style="margin:0">Pick a starting point. You can fine-tune it under More settings.</p>
-      <form class="dashform" id="gameForm" novalidate><label>Starting point<select id="gPreset">${Object.entries(PRESETS).filter(([k])=>k!=='fbi').map(([k,p])=>`<option value="${k}">${p.label}</option>`).join('')}</select></label>${settingsFields()}
+      <form class="dashform" id="gameForm" novalidate><label>Starting point<select id="gPreset">${presetOptions(false,['fbi'])}</select></label>${settingsFields()}
       <button class="btn" type="submit">Create game</button><p class="autherr" id="gErr" hidden></p></form></div>
       <div class="dashcard"><h2>Games you run</h2>${rooms.length?'':'<p>Games you create show up here with their results and settings.</p>'}${rooms.map(r=>gameCard(r,scores.filter(x=>x.room_code===r.code),teams.filter(x=>x.room_code===r.code))).join('')}</div>
       <div class="dashcard"><h2>Games you played</h2><div id="playedBox">Loading</div></div>`;
