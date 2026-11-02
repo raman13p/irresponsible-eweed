@@ -699,6 +699,8 @@ let lastMoment=0,cleanRun=0,clipStop=0;
 let clipOn=false,clipReady=false;
 const SNOOP='assets/moment-clip.mp3',TRACKS=['assets/tracks/write-this-down.mp3','assets/tracks/write-this-down-remix.mp3','assets/tracks/still-dre.mp3','assets/tracks/first-main-road.m4a'];
 const CAMEOS=['fifty','fifty2','tupac','duo','icecube','wiz'].map(x=>`assets/cameos/${x}.jpg`);
+const PARTY=[...CAMEOS,'assets/cameos/diddy.jpg'];
+const NO_SHOT=['assets/tracks/still-dre.mp3','assets/tracks/first-main-road.m4a'];
 const pick1=a=>a[Math.floor(Math.random()*a.length)];
 let lastSurprise=0,lastTrack='';
 function playTrack(src,ms){
@@ -711,12 +713,13 @@ function showCameo(img,line,ms=11000){
   const m=$('cameo');m.querySelector('img').src=img;$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},ms);
 }
 function surprise(){
-  /* the extra songs are a treat: about one big event in three, with a gap between them */
-  const n=T.news.find(x=>['free','arrest','shot','fbi'].includes(x.type));
-  if(!n||clipOn||(lastSurprise&&week-lastSurprise<4)||Math.random()>.35)return;
+  /* the extra songs are a treat: some big events, with a gap between them */
+  const n=T.news.find(x=>['free','arrest','shot','fbi','festival','lucky'].includes(x.type)),good=['festival','lucky'].includes(n?.type)||cleanRun===4;
+  if((!n&&!good)||clipOn||(lastSurprise&&week-lastSurprise<4)||Math.random()>(good?.6:.35))return;
   lastSurprise=week;
-  const src=pick1(TRACKS.filter(x=>x!==lastTrack));lastTrack=src;
-  if(n.type==='free'&&n.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',15000);
+  const pool=n?.type==='shot'?NO_SHOT:TRACKS,src=pick1(pool.filter(x=>x!==lastTrack));lastTrack=src;
+  if(good)showCameo(pick1(PARTY),pick1(['Special guest in the house!','Good week. Enjoy it.','Keep it moving.']),15000);
+  else if(n.type==='free'&&n.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',15000);
   playTrack(src,18000);
 }
 function endClip(){
@@ -1059,7 +1062,7 @@ async function fetchBoard(){
 function renderLobby(msg=''){
   const l=$('lobby');
   if(!teamId){
-    l.hidden=false;l.innerHTML=`<h2>Live team game</h2><p>${esc(msg)||'Choose your role at the top of the page, then join. You get a seat on a team of four.'}</p><button class="btn" id="joinTeam" type="button">Join a team</button>`;
+    l.hidden=false;l.innerHTML=`<h2>Live team game</h2><p>${esc(msg)||'Join to get a random role on a team of four. Bots fill any empty seats.'}</p><button class="btn" id="joinTeam" type="button">Join a team</button>`;
     return;
   }
   if(teamInfo?.status==='lobby'){
@@ -1070,7 +1073,7 @@ function renderLobby(msg=''){
 }
 async function joinTeam(){
   try{
-    const r=await sb('/rest/v1/rpc/join_team',{method:'POST',body:JSON.stringify({p_room:roomCode,p_name:myName,p_token:myToken,p_role:+$('role').value})});
+    const r=await sb('/rest/v1/rpc/join_team',{method:'POST',body:JSON.stringify({p_room:roomCode,p_name:myName,p_token:myToken,p_role:null})});
     if(r.error)return renderLobby(r.error);
     teamId=r.team;me=r.role;$('role').value=r.role;$('role').disabled=true;store('mj_team_'+roomCode,teamId);
     $('roleTitle').textContent=TIERS[me].role;connectLive();await sync();
@@ -1126,7 +1129,7 @@ function setView(v){
   if(viewNow!==v)viewBefore=viewNow;viewNow=v;
   $('home').hidden=v!=='home';$('dash').hidden=v!=='dash';$('gameView').hidden=v!=='game';$('roomBar').hidden=v!=='game';
   const ingame=v==='game';
-  $('roleWrap').hidden=!ingame;$('roleParen').hidden=!ingame;$('beat').hidden=false;
+  $('roleWrap').hidden=!(ingame&&practice);$('roleParen').hidden=!ingame;$('beat').hidden=false;
   $('modeWrap').hidden=!(ingame&&practice);
   $('pause').hidden=!ingame||teamMode;$('restart').hidden=!ingame||teamMode;$('copyLink').hidden=!!practice;
   $('dashBtn').textContent=v==='dash'?'Back':'My games';
@@ -1296,6 +1299,7 @@ async function boot(){
     if(!rows.length){missing=true;roomCode='KUSH';rows=await sb('/rest/v1/rooms?code=eq.KUSH&select=*')}
     const r=rows[0];roomSeed=r.seed;online=true;roomClosed=r.status==='closed';needAccount=r.require_account;
     teamMode=r.play_style==='team';
+    if(!teamMode){const k='mj_role_'+roomCode,saved=load(k);me=saved!==null?+saved:Math.floor(Math.random()*4);store(k,me);$('role').value=me}
     roomCfg={visibility:r.visibility,lead:r.lead_time,heat:r.heat,demand:r.demand,weeks:r.weeks,secs:r.order_secs,hold:+r.hold_cost,back:+r.back_cost,bots:r.bots,label:r.name||'Narco Classic'};
   }catch{
     roomSeed=Math.floor(Math.random()*1e9);$('roomState').textContent='Scoreboard offline, playing solo';
