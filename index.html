@@ -151,6 +151,9 @@ tr.you td{background:#F7EDB9;font-weight:800}
 .scene .guest{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;z-index:1;max-width:100%}
 .leafy{z-index:3}
 .scene .dogcameo{position:absolute;right:10px;bottom:0;width:104px;height:104px;z-index:5}
+.guestcard{margin:0;flex:none;width:92px;text-align:center;transform:rotate(3deg);background:#fff;padding:4px 4px 2px;box-shadow:2px 2px 0 #0003}
+.guestcard img{display:block;width:100%;height:64px;object-fit:cover;object-position:60% 20%}
+.guestcard figcaption{font:400 12px/1.3 var(--display);letter-spacing:.04em;color:var(--ink)}
 footer{font-size:12.5px;color:var(--muted);text-align:center}
 @media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){
@@ -212,7 +215,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
       <div id="board"></div>
       <div class="ends"><span>Demand: stoners</span><span>Deliver: to the couch</span></div>
       <div id="statusbar" role="status">Place your order</div>
-      <section class="mc" aria-label="Doggy Kush, your host"><div class="mcdog" id="mcDog"></div><p class="mcline"><b>Doggy Kush</b><span id="mcLine">Welcome to the supply chain, baby. Keep it moving.</span></p></section>
+      <section class="mc" aria-label="Doggy Kush, your host"><div class="mcdog" id="mcDog"></div><p class="mcline"><b>Doggy Kush</b><span id="mcLine">Welcome to the supply chain, baby. Keep it moving.</span></p><figure class="guestcard"><img src="assets/guest.jpg" alt="Special guest"><figcaption>Special guest</figcaption></figure></section>
       <section class="scanner" aria-label="Police scanner">
         <h2>Police scanner</h2>
         <ul id="log" aria-live="polite"></ul>
@@ -291,7 +294,7 @@ function scene(n){
   if(n.type==='raid')return `<div class="scene police"><div class="big">OPEN UP!</div>${a('sad')}${cop}<div class="crate">${crate('?','EVIDENCE')}</div></div>`;
   if(n.type==='seize')return `<div class="scene police"><div class="big">WEE-OO!</div><div class="crate">${crate(n.qty)}</div><div class="tape">SEIZED</div>${car}</div>`;
   if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
-  if(n.type==='done')return `<div class="scene done">${burst()}<div class="big" style="color:var(--kush)">WEEK 42!</div>${a('')}</div>`;
+  if(n.type==='done')return `<div class="scene done">${burst()}<img class="guest" src="assets/guest.jpg" alt="Special guest"><div class="big" style="color:var(--kush)">WEEK 42!</div><div class="dogcameo">${doggy()}</div></div>`;
   const leaves=[6,22,40,58,76,90].map((l,i)=>`<svg class="leafy" style="left:${l}%;animation-delay:-${i*.5}s" viewBox="-50 -52 100 100" aria-hidden="true">${blades}</svg>`).join('');
   return `<div class="scene party">${leaves}<div class="big" style="color:var(--kush)">HAPPY 4/20!</div><img class="guest" src="assets/guest.jpg" alt="Special guest for 4/20"><div class="dogcameo">${doggy()}</div></div>`;
 }
