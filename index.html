@@ -58,7 +58,7 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .dashform details{grid-column:1/-1}
 .dashform details>summary{cursor:pointer;font-weight:700;padding:4px 0}
 .more{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-top:8px}
-#cameo{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:40;width:210px;background:#fff;padding:6px 6px 8px;box-shadow:4px 5px 0 #0005;transform:rotate(3deg);animation:popin .35s cubic-bezier(.2,1.6,.4,1)}
+#cameo{cursor:pointer;position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:40;width:210px;background:#fff;padding:6px 6px 8px;box-shadow:4px 5px 0 #0005;transform:rotate(3deg);animation:popin .35s cubic-bezier(.2,1.6,.4,1)}
 #cameo img{display:block;width:100%;height:auto}
 #cameo p{margin:6px 2px 0;font:400 18px/1.1 var(--display);letter-spacing:.04em;color:var(--ink);text-align:center}
 @keyframes popin{from{transform:translateY(120%) rotate(12deg)}}
@@ -329,7 +329,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 </div>
 
 <div id="comic" hidden></div>
-<aside id="cameo" hidden aria-live="polite"><img src="assets/guest.jpg" alt="Special guest"><p id="cameoLine"></p></aside>
+<aside id="cameo" hidden aria-live="polite" title="Click to skip"><img src="assets/guest.jpg" alt="Special guest"><p id="cameoLine"></p></aside>
 <div id="authBox" class="modal" hidden></div>
 
 <script>
@@ -702,7 +702,7 @@ const CAMEOS=['fifty','fifty2','tupac','duo','icecube','wiz'].map(x=>`assets/cam
 const PARTY=[...CAMEOS,'assets/cameos/diddy.jpg'];
 const NO_SHOT=['assets/tracks/still-dre.mp3','assets/tracks/first-main-road.m4a'];
 const pick1=a=>a[Math.floor(Math.random()*a.length)];
-let lastSurprise=0,lastTrack='';
+let lastSurprise=0,lastTrack='',lastCameo='';
 function playTrack(src,ms){
   if(!soundOn)return;
   clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;clip.volume=.9;
@@ -713,17 +713,18 @@ function showCameo(img,line,ms=11000){
   const m=$('cameo');m.querySelector('img').src=img;$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},ms);
 }
 function surprise(){
-  /* the extra songs are a treat: some big events, with a gap between them */
-  const n=T.news.find(x=>['free','arrest','shot','fbi','festival','lucky'].includes(x.type)),good=['festival','lucky'].includes(n?.type)||cleanRun===4;
-  if((!n&&!good)||clipOn||(lastSurprise&&week-lastSurprise<4)||Math.random()>(good?.6:.35))return;
+  /* random treats: a song with a photo on calm and good weeks, and a song alone on crime moments */
+  const n=T.news.find(x=>['free','arrest','shot','fbi','festival','lucky'].includes(x.type)),good=['festival','lucky'].includes(n?.type)||cleanRun===4,crime=['arrest','shot','fbi'].includes(n?.type);
+  if(clipOn||(lastSurprise&&week-lastSurprise<3)||Math.random()>(good?.6:n?.35:.25))return;
   lastSurprise=week;
   const pool=n?.type==='shot'?NO_SHOT:TRACKS,src=pick1(pool.filter(x=>x!==lastTrack));lastTrack=src;
-  if(good)showCameo(pick1(PARTY),pick1(['Special guest in the house!','Good week. Enjoy it.','Keep it moving.']),15000);
-  else if(n.type==='free'&&n.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',15000);
+  if(n?.type==='free'&&n.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',18000);
+  else if(!crime){const img=pick1(PARTY.filter(x=>x!==lastCameo));lastCameo=img;showCameo(img,pick1(['Special guest in the house!','Keep it moving.','Stay smooth out there.','Good week. Enjoy it.']),18000)}
   playTrack(src,18000);
 }
+function stopMoment(){endClip();$('cameo').hidden=true}
 function endClip(){
-  clearTimeout(clipStop);if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;
+  clearTimeout(clipStop);if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;$('cameo').hidden=true;
   if(soundOn){bus.gain.value=.55;nextT=ac.currentTime+.05;music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false})}
 }
 function moment(line,big=false){
@@ -934,9 +935,10 @@ function submit(){
 $('app-hints').addEventListener('click',e=>{const b=e.target.closest('[data-hints]');if(!b)return;hintsOn=b.dataset.hints==='on';store('mj_hints',hintsOn?'on':'off');renderBoard()});
 $('board').addEventListener('submit',e=>{e.preventDefault();submit()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab();if(tab==='My Games')historyHTML().then(h=>{historyCache=h;if(tab==='My Games')renderTab()})}});
-$('comic').addEventListener('click',e=>{if(e.target.closest('.panel')){comicStamp++;showNext()}});
+$('comic').addEventListener('click',e=>{if(e.target.closest('.panel')){comicStamp++;stopMoment();showNext()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
-$('restart').addEventListener('click',()=>{newGame();fetchBoard()});
+$('cameo').addEventListener('click',stopMoment);
+$('restart').addEventListener('click',()=>{stopMoment();newGame();fetchBoard()});
 const presetOptions=(notes,skip=[])=>{const groups={};Object.entries(PRESETS).forEach(([k,p])=>{if(skip.includes(k))return;(groups[p.group||'Mary Jane simulations']=groups[p.group||'Mary Jane simulations']||[]).push(`<option value="${k}">${p.label}${notes?': '+p.note:''}</option>`)});return Object.entries(groups).map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('')};
 $('mode').innerHTML=$('homeMode').innerHTML=presetOptions(true);$('homeMode').value='basic1';
 $('mode').addEventListener('change',e=>{practice=e.target.value;newGame();fetchBoard()});
