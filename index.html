@@ -233,7 +233,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 
 <div class="app">
   <header class="top">
-    <h1><svg aria-hidden="true"><use href="#leaf"></use></svg><span>Mary Jane e-Game (<span id="roleTitle">Distributor</span>)</span></h1>
+    <h1><svg aria-hidden="true"><use href="#leaf"></use></svg><span>Mary Jane e-Game<span id="roleParen" hidden> (<span id="roleTitle">Distributor</span>)</span></span></h1>
     <figure class="guestcard"><img src="assets/guest.jpg" alt="Special guest"><figcaption>Special guest</figcaption></figure>
     <div class="controls">
       <label for="role" id="roleWrap">Play as
@@ -979,7 +979,7 @@ function setView(v){
   if(viewNow!==v)viewBefore=viewNow;viewNow=v;
   $('home').hidden=v!=='home';$('dash').hidden=v!=='dash';$('gameView').hidden=v!=='game';$('roomBar').hidden=v!=='game';
   const ingame=v==='game';
-  $('roleWrap').hidden=!ingame;$('beat').hidden=false;
+  $('roleWrap').hidden=!ingame;$('roleParen').hidden=!ingame;$('beat').hidden=false;
   $('modeWrap').hidden=!(ingame&&practice);
   $('pause').hidden=!ingame||teamMode;$('restart').hidden=!ingame||teamMode;$('copyLink').hidden=!!practice;
   $('dashBtn').textContent=v==='dash'?'Back':'My games';
