@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Irresponsible E-Weed Game</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Karla:wght@400;700;800&display=swap">
+<style>
+/* Layout: a deadpan copy of a 2000s Java-era supply chain sim. Four stacked tiers left, results and charts right, comic-book police chaos on top. */
+:root{
+  color-scheme:light;
+  --page:#F2F5EC; --ink:#1F2230; --muted:#5D6072; --line:#C9CDB9;
+  --haze:#B4B2DD; --haze-soft:#D4D3EC; --band:#47428A; --tier-me:#5C55AE; --tier-me-ink:#FFFFFF;
+  --kush:#2F8A46; --kush-soft:#D3EBD0; --gold:#EDB021; --paper:#FFFDF2;
+  --siren:#E0332F; --cop:#2358E0; --crate:#B9833F; --crate-dark:#7D5522;
+  --display:"Bangers","Impact","Arial Narrow",sans-serif;
+  --body:"Karla","Trebuchet MS",Verdana,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+body{background:var(--page);color:var(--ink);font:400 15px/1.45 var(--body);padding-block:14px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.app{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between}
+h1{margin:0;min-width:0;font:400 clamp(30px,4.6vw,46px)/1 var(--display);letter-spacing:.03em;text-wrap:balance;display:flex;align-items:center;gap:10px}
+h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.controls label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:flex;align-items:center;gap:5px}
+.controls select{padding:5px 6px;background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn{background:var(--band);color:#fff;border:0;padding:6px 12px;font-weight:700}
+.btn.alt{background:var(--paper);color:var(--band);box-shadow:inset 0 0 0 1px var(--band)}
+.roombar{background:var(--kush-soft);padding:7px 10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13.5px}
+.roombar label{font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.roombar input,.roombar select{padding:4px 6px;background:var(--paper);color:var(--ink);border:1px solid var(--line);max-width:170px}
+.roomtag b{font:400 21px/1 var(--display);letter-spacing:.08em;color:var(--kush)}
+.newroom{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.left,.right{display:flex;flex-direction:column;gap:10px;min-width:0}
+
+/* tiers */
+#board{display:flex;flex-direction:column}
+.tier{position:relative;background:var(--haze);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:62px minmax(0,1fr) 62px;gap:10px;align-items:center;min-height:112px;overflow:hidden}
+.tier.me{background:var(--tier-me);color:var(--tier-me-ink)}
+.prop{width:62px;height:62px;display:grid;place-items:center;text-align:center}
+.prop svg{width:100%;height:100%}
+.pill{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,#fff7,#fff3);border-radius:44px;padding:4px 14px 4px 4px;min-width:0}
+.tier.me .pill{background:var(--gold);color:var(--ink)}
+.portrait{width:72px;height:72px;flex:none;border-radius:50%;background:var(--paper);overflow:hidden;box-shadow:0 0 0 3px #fff8}
+.portrait svg{width:100%;height:100%;display:block}
+.who{min-width:0;flex:1;line-height:1.15}
+.who b{display:block;font:400 21px/1 var(--display);letter-spacing:.03em}
+.who span{font-size:12.5px}
+.stock{background:#fff;color:var(--ink);min-width:58px;padding:6px 6px;text-align:center;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;flex:none}
+.stock small{display:block;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stock.owed{color:var(--siren)}
+.orderrow{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.orderrow form{display:contents}
+.orderrow label{font-weight:700}
+.orderrow input{width:78px;padding:5px 8px;border:2px solid #000;border-radius:9px;background:#fff;color:var(--ink);font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.orderrow input:disabled{background:#DDD;color:#777;border-color:#999}
+.submit{background:var(--kush);color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:800}
+.submit:disabled{opacity:.6;cursor:default}
+.ghost{opacity:.7;font-size:12.5px}
+.chip{position:absolute;top:7px;right:9px;z-index:3;background:var(--siren);color:#fff;font:400 14px/1 var(--display);letter-spacing:.05em;padding:4px 7px;transform:rotate(2deg)}
+.chip.rookie{background:var(--gold);color:var(--ink)}
+.chip.seized{background:#000;top:auto;bottom:7px}
+.tier.jail::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:repeating-linear-gradient(90deg,#20223088 0 7px,transparent 7px 40px),linear-gradient(0deg,#0002,#0002)}
+.tier.hosp{background:#EFD4D4;color:var(--ink)}
+.tier.hosp::after{content:"+";position:absolute;right:68px;top:-14px;z-index:1;font:800 104px/1 var(--body);color:#E0332F33;pointer-events:none}
+.link{height:36px;position:relative;display:flex;justify-content:center;align-items:center;font-size:11.5px;color:var(--muted);font-weight:700}
+.link .o,.link .s{position:absolute;top:0;bottom:0;width:0}
+.link .o{left:44px;border-left:3px dashed var(--gold)}
+.link .s{right:44px;border-left:3px solid #8C8FA3}
+.link .o::before{content:"";position:absolute;top:-1px;left:-8px;border:6px solid transparent;border-bottom:9px solid var(--gold);border-top:0}
+.link .s::after{content:"";position:absolute;bottom:-1px;left:-8px;border:6px solid transparent;border-top:9px solid #8C8FA3;border-bottom:0}
+.link em{font-style:normal}
+.link .stamp{font:400 17px/1 var(--display);color:#fff;background:var(--siren);padding:3px 9px;transform:rotate(-3deg);letter-spacing:.06em}
+.ends{display:flex;justify-content:space-between;padding:4px 16px 0;font-weight:800;font-size:13px}
+#statusbar{background:#FBF19D;border:1px solid #8a8a4a;color:var(--ink);font-weight:700;text-align:center;padding:4px 8px;font-size:13px}
+
+/* scanner */
+.scanner{background:#16251B;color:#9EF0A8;padding:8px 10px;font:400 13px/1.4 ui-monospace,Menlo,Consolas,monospace}
+.scanner h2{margin:0 0 4px;font:400 16px/1 var(--display);letter-spacing:.07em;color:#FFD86B}
+#log{list-style:none;margin:0;padding:0;max-height:124px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+#log li.bad{color:#FFA8A0}
+
+/* results */
+.card{background:var(--haze)}
+.card>h2,.tabhead{margin:0;background:var(--band);color:#fff;font-size:14px;font-weight:800;text-align:center;padding:7px}
+dl.res{margin:0;padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:2px 8px;font-size:14px}
+dl.res dt{text-align:right}
+dl.res dd{margin:0;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.red{color:#B8120F}
+.tabs{display:flex;flex-wrap:wrap;gap:3px}
+.tabs button{background:var(--haze);color:var(--ink);border:0;border-radius:7px 7px 0 0;padding:6px 11px;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--band);color:#fff}
+.chartbox{background:#fff;margin:8px;padding:4px 6px}
+.chartbox svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;padding:0 4px 4px;color:var(--ink)}
+.legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto;padding:8px}
+th{background:var(--band);color:#fff;padding:6px;font-size:13px}
+td{padding:6px;text-align:center;background:var(--haze-soft);border-top:2px solid var(--haze)}
+tr.you td{background:#F7EDB9;font-weight:800}
+.note{padding:0 10px 10px;margin:0;font-size:14px}
+
+/* comic */
+#comic{position:fixed;inset:0;z-index:30;background:#14102ccc;display:grid;place-items:center;overflow:auto;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.panel{background:var(--paper);color:var(--ink);border:5px solid #000;box-shadow:9px 9px 0 #000;max-width:560px;width:100%;position:relative;overflow:hidden;animation:slam .28s cubic-bezier(.2,1.6,.4,1)}
+@keyframes slam{from{transform:scale(1.4) rotate(-3deg);opacity:.3}}
+.scene{position:relative;height:210px;overflow:hidden;border-bottom:5px solid #000}
+.scene.police{animation:siren .7s steps(2) infinite}
+@keyframes siren{0%{background:#FFD7D5}50%{background:#CFDCFF}}
+.scene.bang{background:#FFE36B}
+.scene.party{background:#CFEFC9}
+.scene.done{background:var(--haze-soft)}
+.scene.trouble{background:repeating-linear-gradient(105deg,#CFE2F3 0 14px,#BCD5EC 14px 16px)}
+.scene .propbox{position:absolute;left:24px;bottom:6px;width:96px;height:96px;z-index:2}
+.scene>svg.burst{position:absolute;left:50%;top:50%;width:420px;height:420px;transform:translate(-50%,-50%);fill:#fff}
+.scene .big{position:absolute;top:10px;left:14px;z-index:4;font:400 54px/1 var(--display);color:var(--siren);letter-spacing:.03em;-webkit-text-stroke:1.5px #000;transform:rotate(-5deg)}
+.scene .actor{position:absolute;bottom:0;width:150px;height:150px;left:calc(50% - 75px);z-index:2}
+.scene .actor2{left:auto;right:18px;width:112px;height:112px}
+.scene .bars{position:absolute;inset:0;z-index:3;background:repeating-linear-gradient(90deg,#1b1b24 0 11px,transparent 11px 58px)}
+.scene .car{position:absolute;bottom:4px;width:210px;left:-230px;z-index:3;animation:drive 2.6s ease-out forwards}
+@keyframes drive{to{left:calc(100% - 214px)}}
+.scene .crate{position:absolute;left:28px;bottom:8px;width:92px;height:92px;z-index:2}
+.scene .tape{position:absolute;left:18px;bottom:44px;z-index:3;background:var(--siren);color:#fff;font:400 22px/1 var(--display);padding:3px 9px;transform:rotate(-9deg)}
+.leafy{position:absolute;width:34px;height:34px;fill:var(--kush);animation:fall 3s linear infinite}
+@keyframes fall{from{transform:translateY(-50px) rotate(0)}to{transform:translateY(240px) rotate(300deg)}}
+.blink{animation:blink .4s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+.panelbody{padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px}
+.panelbody h3{margin:0;font:400 28px/1.05 var(--display);letter-spacing:.03em;text-wrap:balance}
+.panelbody p{margin:0}
+.panelbody .btn{align-self:flex-end;background:#000;padding:8px 16px}
+.smoke{position:absolute;left:28px;top:0;width:10px;height:10px;border-radius:50%;background:#fff9;animation:puff 4s ease-out infinite}
+@keyframes puff{from{transform:translateY(46px) scale(.6);opacity:.8}to{transform:translateY(-6px) scale(3.4);opacity:0}}
+.mc{display:flex;align-items:center;gap:10px;background:var(--kush-soft);padding:6px 10px}
+.mcdog{width:66px;height:66px;flex:none;animation:nod 1.36s ease-in-out infinite}
+.mcdog svg{width:100%;height:100%;display:block}
+@keyframes nod{50%{transform:translateY(3px) rotate(2deg)}}
+.mcline{margin:0;background:var(--paper);padding:6px 10px;border-radius:10px;min-width:0;flex:1}
+.mcline b{display:block;font:400 17px/1.1 var(--display);letter-spacing:.04em;color:var(--kush)}
+.scene .actor{animation:punch 3s ease-in-out infinite}
+@keyframes punch{0%,30%,100%{transform:none}8%{transform:scale(1.2) rotate(-4deg)}16%{transform:scale(.96) rotate(3deg)}24%{transform:scale(1.08)}}
+.vinecap{position:absolute;left:8px;right:8px;bottom:8px;z-index:6;text-align:center;color:#fff;font:400 25px/1.05 var(--display);letter-spacing:.04em;text-shadow:0 0 4px #000,2px 2px 0 #000,-2px 2px 0 #000,2px -2px 0 #000,-2px -2px 0 #000}
+.loopbadge{position:absolute;top:8px;right:8px;z-index:6;background:#000;color:#fff;font-size:11px;font-weight:800;padding:3px 7px;border-radius:9px}
+.scene .guest{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;z-index:1;max-width:100%}
+.leafy{z-index:3}
+.scene .dogcameo{position:absolute;right:10px;bottom:0;width:104px;height:104px;z-index:5}
+footer{font-size:12.5px;color:var(--muted);text-align:center}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+  .tier{grid-template-columns:minmax(0,1fr)}
+  .tier>.prop{display:none}
+  .tier.me>.prop{display:grid;width:100%;height:auto;grid-auto-flow:column;justify-content:space-around}
+  .tier.me>.prop svg{width:62px;height:62px}
+  .scene{height:180px}.scene .big{font-size:40px}
+  .link .o{left:30px}.link .s{right:30px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .scene .car{left:auto;right:6px}
+  .leafy{top:30px}
+}
+</style></head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="leaf" viewBox="-50 -52 100 100"><g id="blades"></g></symbol></defs></svg>
+
+<div class="app">
+  <header class="top">
+    <h1><svg aria-hidden="true"><use href="#leaf"></use></svg><span>Irresponsible E-Weed Game (<span id="roleTitle">Distributor</span>)</span></h1>
+    <div class="controls">
+      <label for="role">Play as
+        <select id="role">
+          <option value="3">Grower</option>
+          <option value="2" selected>Distributor</option>
+          <option value="1">Wholesaler</option>
+          <option value="0">Street Dealer</option>
+        </select>
+      </label>
+      <button class="btn alt" id="beat" type="button" aria-pressed="false">Sound: off</button>
+      <button class="btn alt" id="pause" type="button">Pause</button>
+      <button class="btn" id="restart" type="button">Flush stash and restart</button>
+    </div>
+  </header>
+
+  <section class="roombar" aria-label="Room">
+    <span class="roomtag">Room <b id="roomCode">...</b> <span id="roomState">Finding the room</span></span>
+    <label for="player">Your name <input id="player" maxlength="24" autocomplete="off"></label>
+    <button class="btn alt" id="copyLink" type="button">Copy invite link</button>
+    <span class="newroom">
+      <label for="heat">Police heat
+        <select id="heat">
+          <option value="chill">Chill</option>
+          <option value="spicy" selected>Spicy</option>
+          <option value="narcos">Full Narcos</option>
+        </select>
+      </label>
+      <button class="btn alt" id="newRoom" type="button">Create new room</button>
+    </span>
+  </section>
+
+  <div class="game">
+    <div class="left">
+      <div id="board"></div>
+      <div class="ends"><span>Demand: stoners</span><span>Deliver: to the couch</span></div>
+      <div id="statusbar" role="status">Place your order</div>
+      <section class="mc" aria-label="Doggy Kush, your host"><div class="mcdog" id="mcDog"></div><p class="mcline"><b>Doggy Kush</b><span id="mcLine">Welcome to the supply chain, baby. Keep it moving.</span></p></section>
+      <section class="scanner" aria-label="Police scanner">
+        <h2>Police scanner</h2>
+        <ul id="log" aria-live="polite"></ul>
+      </section>
+    </div>
+    <div class="right">
+      <section class="card">
+        <h2>Results Summary</h2>
+        <dl class="res">
+          <dt>Your team name:</dt><dd id="teamName">Team420</dd>
+          <dt>Student id:</dt><dd>witness_protection</dd>
+          <dt>Competition:</dt><dd id="comp">game420</dd>
+          <dt>Scenario:</dt><dd id="scenario">classic_w_narcos</dd>
+          <dt>Week:</dt><dd id="wk"></dd>
+          <dt>Time Remaining (secs):</dt><dd id="time" class="red"></dd>
+          <dt>Stash cost this week:</dt><dd id="invcost"></dd>
+          <dt>Total accumulated cost:</dt><dd id="total"></dd>
+        </dl>
+      </section>
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <section class="card" id="tabbody"></section>
+    </div>
+  </div>
+  <footer>Parody classroom game. All characters, bags and police are made up. The bullwhip effect is real. Scores are self-reported, so don't bet your CGPA on them.</footer>
+</div>
+
+<div id="comic" hidden></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const blades=[-105,-70,-36,0,36,70,105].map((a,i)=>{const s=[.42,.68,.88,1,.88,.68,.42][i];return `<path transform="rotate(${a}) scale(${s})" d="M0 6C7 -6 9 -30 0 -50C-9 -30 -7 -6 0 6Z"/>`}).join('')+'<rect x="-1.5" y="4" width="3" height="42"/>';
+$('blades').innerHTML=blades;
+const LEAF=`<svg viewBox="-50 -52 100 100" aria-hidden="true">${blades}</svg>`;
+
+const TIERS=[
+ {name:"Lil' Dime",role:'Street Dealer',up:"Aunty Stash"},
+ {name:'Aunty Stash',role:'Wholesaler',up:'Big Mule'},
+ {name:'Big Mule',role:'Distributor',up:'Uncle Bud'},
+ {name:'Uncle Bud',role:'Grower',up:null}];
+const LINKS=["Aunty's van to Lil' Dime","Big Mule's van to Aunty","Uncle Bud's tractor to Big Mule","Uncle Bud's greenhouse"];
+const HEAT={chill:.18,spicy:.36,narcos:.55};
+const LAST=42, HOLD=.5, BACK=1, BAIL=40, HOSPITAL=80, WEEK_SECS=60;
+
+/* ---------- art ---------- */
+function face(i,mood=''){
+  const skin=['#C78F5C','#E5B283','#A56C3B','#D8A170','#EDC6A0'][i], top=['#3B3F58','#B5478C','#2E6E4C','#7A5A2C','#1F3A8C'][i];
+  const x=mood==='x';
+  const eyes=x?`<g stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M34 44l10 10M44 44l-10 10M56 44l10 10M66 44l-10 10"/></g>`
+   :i===2?`<rect x="27" y="42" width="46" height="12" rx="5" fill="#111"/><path d="M50 44v5" stroke="#111" stroke-width="3"/>`
+   :`<circle cx="39" cy="49" r="7" fill="#fff"/><circle cx="61" cy="49" r="7" fill="#fff"/><circle cx="39" cy="51" r="3" fill="#7a1f1f"/><circle cx="61" cy="51" r="3" fill="#7a1f1f"/><rect x="31" y="41" width="16" height="7" fill="${skin}"/><rect x="53" y="41" width="16" height="7" fill="${skin}"/>`;
+  const mouth=x?`<ellipse cx="50" cy="69" rx="6" ry="7" fill="#402"/>`:mood==='sad'?`<path d="M41 71q9-8 18 0" fill="none" stroke="#402" stroke-width="3" stroke-linecap="round"/>`:`<path d="M40 65q10 10 20 0" fill="none" stroke="#402" stroke-width="3" stroke-linecap="round"/>`;
+  const acc=[
+   `<path d="M26 34q24-22 48 0l-1 7H27z" fill="#D8352F"/><rect x="66" y="35" width="20" height="6" rx="3" fill="#D8352F"/>`,
+   `<circle cx="50" cy="15" r="12" fill="#55505f"/><path d="M26 42q24-30 48 0q-24-12-48 0z" fill="#55505f"/><g fill="none" stroke="#222" stroke-width="2.5"><circle cx="39" cy="49" r="9.5"/><circle cx="61" cy="49" r="9.5"/><path d="M48 49h4"/></g>`,
+   `<path d="M26 36q24-20 48 0v5H26z" fill="#2E6E4C"/><path d="M74 37l12-7-2 12z" fill="#2E6E4C"/><path d="M34 62q16 18 32 0v10q-16 12-32 0z" fill="#333c"/>`,
+   `<ellipse cx="50" cy="34" rx="42" ry="8" fill="#E7C65C"/><path d="M30 34q2-22 20-22t20 22z" fill="#EFD679"/><rect x="30" y="29" width="40" height="5" fill="#B5472F"/><path d="M28 60q22 34 44 0q-4 8-10 7q-12-4-24 0q-6 1-10-7z" fill="#E9E5DA"/>`,
+   `<path d="M28 37q22-26 44 0z" fill="#1F3A8C"/><rect x="22" y="35" width="56" height="6" rx="3" fill="#111"/><circle cx="50" cy="25" r="5" fill="#EDB021"/><path d="M34 60q8-5 16 0q8-5 16 0q-8 5-16 2q-8 3-16-2z" fill="#3a2612"/>`
+  ][i];
+  const band=x?`<path d="M24 38q26-16 52 0v6q-26-12-52 0z" fill="#fff" stroke="#bbb"/><path d="M50 36v8M46 40h8" stroke="#E0332F" stroke-width="3"/>`:'';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M10 104q0-30 40-30t40 30z" fill="${top}"/><circle cx="50" cy="50" r="27" fill="${skin}"/>${eyes}${mouth}${acc}${band}</svg>`;
+}
+const CAR=`<svg viewBox="0 0 210 92" aria-hidden="true"><rect class="blink" x="84" y="2" width="22" height="9" fill="#E0332F"/><rect class="blink" style="animation-delay:.2s" x="106" y="2" width="22" height="9" fill="#2358E0"/><path d="M58 12h98l24 28h20q8 0 8 10v20H2V52q0-10 10-11l22-1z" fill="#fff" stroke="#000" stroke-width="3"/><path d="M2 54h206v16H2z" fill="#1F3A8C"/><path d="M66 18h36v22H48zM108 18h44l18 22h-62z" fill="#A8D5F2" stroke="#000" stroke-width="2"/><text x="70" y="67" font-size="15" font-weight="800" fill="#fff" font-family="Arial,sans-serif">NARCS</text><circle cx="46" cy="72" r="16" fill="#111"/><circle cx="46" cy="72" r="6" fill="#bbb"/><circle cx="164" cy="72" r="16" fill="#111"/><circle cx="164" cy="72" r="6" fill="#bbb"/></svg>`;
+const crate=(n,label='OREGANO')=>`<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="3" y="14" width="86" height="72" fill="#B9833F" stroke="#5e3f17" stroke-width="3"/><rect x="3" y="14" width="86" height="15" fill="#D2A25F" stroke="#5e3f17" stroke-width="3"/><path d="M3 50h86M3 68h86" stroke="#7D5522" stroke-width="2"/><text x="46" y="25" text-anchor="middle" font-size="10" font-weight="800" font-family="Arial,sans-serif" fill="#3a2612">${label}</text><rect x="22" y="38" width="48" height="30" fill="#fff" stroke="#111"/><text x="46" y="60" text-anchor="middle" font-size="22" font-weight="800" font-family="Arial,sans-serif" fill="#111">${n}</text></svg>`;
+const paper=n=>`<svg viewBox="0 0 92 92" aria-hidden="true"><path d="M14 8h52l14 14v64H14z" fill="#FFFDF2" stroke="#7D5522" stroke-width="3"/><rect x="14" y="8" width="66" height="13" fill="#EE8B2B"/><text x="47" y="19" text-anchor="middle" font-size="10" font-weight="800" font-family="Arial,sans-serif" fill="#fff">ORDERS</text><text x="47" y="66" text-anchor="middle" font-size="30" font-weight="800" font-family="Arial,sans-serif" fill="#111">${n}</text></svg>`;
+const PROPS=[
+ `<svg viewBox="0 0 92 92" aria-hidden="true"><rect x="42" y="8" width="8" height="78" fill="#4b4e60"/><path d="M30 8h34l6 14H24z" fill="#333"/><circle cx="47" cy="27" r="8" fill="#FFE36B"/><path d="M8 72h76v8H8z" fill="#7D5522"/><path d="M14 80v8M78 80v8" stroke="#4b3312" stroke-width="5"/></svg>`,
+ `<svg viewBox="0 0 92 92" aria-hidden="true"><path d="M8 42L46 10l38 32z" fill="#7A3B3B"/><rect x="16" y="42" width="60" height="44" fill="#EFE0BC"/><rect x="26" y="52" width="16" height="16" fill="#222"/><rect x="52" y="56" width="16" height="30" fill="#5B4F9E"/><text x="46" y="39" text-anchor="middle" font-size="9" font-weight="800" font-family="Arial,sans-serif" fill="#fff">JUST A HOUSE</text></svg>`,
+ `<svg viewBox="0 0 92 92" aria-hidden="true"><path d="M4 30h56v42H4z" fill="#EFEFE6" stroke="#333" stroke-width="2"/><path d="M60 40h16l12 16v16H60z" fill="#EFEFE6" stroke="#333" stroke-width="2"/><path d="M66 45h9l6 10H66z" fill="#A8D5F2"/><circle cx="22" cy="74" r="9" fill="#111"/><circle cx="72" cy="74" r="9" fill="#111"/><text x="32" y="50" text-anchor="middle" font-size="8.5" font-weight="800" font-family="Arial,sans-serif" fill="#333">TOTALLY</text><text x="32" y="60" text-anchor="middle" font-size="8.5" font-weight="800" font-family="Arial,sans-serif" fill="#333">LEGAL</text></svg>`,
+ `<svg viewBox="0 0 92 92" aria-hidden="true"><path d="M6 86h80" stroke="#7D5522" stroke-width="6"/><g fill="#2F8A46"><g transform="translate(24 54) scale(.5)">${blades}</g><g transform="translate(66 54) scale(.5)">${blades}</g><g transform="translate(45 40) scale(.62)">${blades}</g></g></svg>`];
+function doggy(){return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M8 110q2-34 42-34t42 34z" fill="#3B3F58"/><path d="M28 80q22 16 44 0" fill="none" stroke="#EDB021" stroke-width="4"/><path d="M22 36q-16 6-14 38q12 4 20-14z" fill="#6B4423"/><path d="M78 36q16 6 14 38q-12 4-20-14z" fill="#6B4423"/><ellipse cx="50" cy="50" rx="29" ry="28" fill="#A9754A"/><ellipse cx="50" cy="66" rx="17" ry="12" fill="#E8CFA9"/><ellipse cx="50" cy="58" rx="6" ry="4.5" fill="#111"/><path d="M41 70q9 7 18 0" fill="none" stroke="#402" stroke-width="2.5" stroke-linecap="round"/><path d="M52 72q2 9 8 7q3-2 0-9z" fill="#E0566E"/><rect x="25" y="40" width="23" height="12" rx="5" fill="#111"/><rect x="52" y="40" width="23" height="12" rx="5" fill="#111"/><path d="M46 44h8" stroke="#111" stroke-width="3"/><path d="M24 34q26-30 52 0l1 6q-27-10-54 0z" fill="#222"/><g transform="translate(50 22) scale(.16)" fill="#2F8A46">${blades}</g></svg>`}
+function burst(n=16){let p=[];for(let k=0;k<n*2;k++){const r=k%2?100:62,a=k/(n*2)*6.283;p.push((110+r*Math.cos(a)).toFixed(1)+','+(110+r*Math.sin(a)).toFixed(1))}return `<svg class="burst" viewBox="0 0 220 220" aria-hidden="true"><polygon points="${p.join(' ')}"/></svg>`}
+function scene(n){
+  const t=n.tier, a=m=>`<div class="actor">${face(t??2,m)}</div>`, cop=`<div class="actor actor2">${face(4)}</div>`, car=`<div class="car">${CAR}</div>`;
+  if(n.type==='shot')return `<div class="scene bang">${burst()}<div class="big">BANG!</div>${a('x')}</div>`;
+  if(n.type==='arrest')return `<div class="scene police"><div class="big">BUSTED!</div>${a('sad')}<div class="bars"></div></div>`;
+  if(n.type==='raid')return `<div class="scene police"><div class="big">OPEN UP!</div>${a('sad')}${cop}<div class="crate">${crate('?','EVIDENCE')}</div></div>`;
+  if(n.type==='seize')return `<div class="scene police"><div class="big">WEE-OO!</div><div class="crate">${crate(n.qty)}</div><div class="tape">SEIZED</div>${car}</div>`;
+  if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
+  if(n.type==='done')return `<div class="scene done">${burst()}<div class="big" style="color:var(--kush)">WEEK 42!</div>${a('')}</div>`;
+  const leaves=[6,22,40,58,76,90].map((l,i)=>`<svg class="leafy" style="left:${l}%;animation-delay:-${i*.5}s" viewBox="-50 -52 100 100" aria-hidden="true">${blades}</svg>`).join('');
+  return `<div class="scene party">${leaves}<div class="big" style="color:var(--kush)">HAPPY 4/20!</div><img class="guest" src="assets/guest.jpg" alt="Special guest for 4/20"><div class="dogcameo">${doggy()}</div></div>`;
+}
+
+/* ---------- engine ---------- */
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeEvents(seed,heat){
+  const r=mulberry(seed),ev={},pick=a=>a[Math.floor(r()*a.length)],tier=()=>Math.floor(r()*4);
+  const make={
+    seize:()=>({type:'seize',link:Math.floor(r()*4),frac:pick([.5,1])}),
+    raid:()=>({type:'raid',tier:tier(),frac:pick([.4,.6])}),
+    arrest:()=>({type:'arrest',tier:tier(),weeks:pick([2,3])}),
+    shot:()=>({type:'shot',tier:tier()}),
+    mites:()=>({type:'mites'}),
+    roommate:()=>({type:'roommate',tier:tier()}),
+    festival:()=>({type:'festival',extra:pick([5,8])}),
+    lucky:()=>({type:'lucky',tier:tier()}),
+    drone:()=>({type:'drone'}),
+    snitch:()=>({type:'snitch',tier:tier()}),
+    dry:()=>({type:'dry'}),
+    washout:()=>({type:'washout',link:Math.floor(r()*3)}),
+    checkpoint:()=>({type:'checkpoint',link:Math.floor(r()*3)}),
+    mould:()=>({type:'mould',tier:tier()}),
+    midbatch:()=>({type:'midbatch'}),
+    cashstuck:()=>({type:'cashstuck',tier:tier()}),
+    rival:()=>({type:'rival'}),
+    exams:()=>({type:'exams'}),
+    ghost:()=>({type:'ghost',link:Math.floor(r()*3)}),
+    skim:()=>({type:'skim',link:Math.floor(r()*3)}),
+    power:()=>({type:'power'})};
+  const bag=['seize','seize','raid','arrest','shot','drone','snitch','dry','washout','checkpoint','mould','midbatch','cashstuck','rival','exams','ghost','skim','power','mites','roommate','festival','lucky'];
+  for(let w=6;w<=LAST;w++){ev[w]=[];if(r()<HEAT[heat])ev[w].push(make[pick(bag)]())}
+  ev[7]=[make.seize()];
+  ev[10]=[make.washout()];
+  if(heat!=='chill'){ev[13]=[make.arrest()];ev[17]=[make.shot()]}
+  ev[20].push({type:'fourtwenty'});
+  return ev;
+}
+function baseDemand(w){return w<5?4:w===20?20:(w===19||w===21)?12:8}
+function makeTeam(){return{week:0,demand:[],cost:[],lost:0,shrink:0,dem:[],news:[],seized:{},t:[0,1,2,3].map(()=>({inv:12,back:0,ordPipe:[4,4],shipPipe:[4,4],forecast:4,incoming:4,jail:0,hosp:0,rookie:0,fine:0,hold:0,broke:0,orders:[],inH:[],shipIn:[],shipOut:[],invH:[],backH:[],costH:[]}))}}
+function applyEvents(T,w,EV){
+  for(const e of EV[w]||[]){
+    const n={type:e.type,tier:e.tier,major:true,bad:true};
+    if(e.type==='seize'){
+      const p=T.t[e.link].shipPipe, have=p[0], q=Math.ceil(have*e.frac); p[0]-=q; T.lost+=q; T.seized[e.link]=w; n.qty=q; n.link=e.link;
+      n.title=q?`${q} bags seized`:'Cops seized an empty truck'; n.body=q?`Narcs stopped ${LINKS[e.link]}. The shipment landing this week just got lighter.`:`Narcs stopped ${LINKS[e.link]} and found one sad sandwich. They kept the sandwich.`;
+    }else if(e.type==='raid'){
+      const t=T.t[e.tier],q=Math.floor(t.inv*e.frac);t.inv-=q;T.lost+=q;n.qty=q;
+      n.title=`${TIERS[e.tier].name} got raided`;n.body=`Police kicked in the door and took ${q} bags out of the stash.`;
+    }else if(e.type==='arrest'){
+      const t=T.t[e.tier];t.jail=Math.max(t.jail,e.weeks);t.fine+=BAIL;
+      n.title=`${TIERS[e.tier].name} got arrested`;n.body=`No shipping and no ordering for ${e.weeks} weeks. Orders pile up as backlog. Bail costs the team $${BAIL}.`;
+    }else if(e.type==='shot'){
+      const t=T.t[e.tier];t.hosp=Math.max(t.hosp,2);t.fine+=HOSPITAL;
+      n.title=`${TIERS[e.tier].name} got shot`;n.body=`Rival crew, terrible aim, one very sore bum. Out for 2 weeks, hospital bill $${HOSPITAL}, then Cousin Pintu takes over for 3 weeks and panic-orders everything.`;
+    }else if(e.type==='mites'){
+      const p=T.t[3].shipPipe,q=Math.floor(p[1]/2);p[1]-=q;T.shrink+=q;n.major=false;n.line=`Spider mites ate ${q} bags in Uncle Bud's greenhouse.`;
+    }else if(e.type==='roommate'){
+      const t=T.t[e.tier],q=Math.floor(t.inv/4);t.inv-=q;T.shrink+=q;n.major=false;n.line=`${TIERS[e.tier].name}'s roommate smoked ${q} ${q===1?'bag':'bags'} and denies everything.`;
+    }else if(e.type==='festival'){
+      T.bonus=e.extra;n.major=false;n.bad=false;n.line=`A music festival rolled into town. ${e.extra} extra stoners at Lil' Dime's bench.`;
+    }else if(e.type==='lucky'){
+      T.t[e.tier].inv+=8;n.major=false;n.bad=false;n.line=`${TIERS[e.tier].name} found 8 bags in an old jacket.`;
+    }else if(e.type==='drone'){
+      n.type='seize';const p=T.t[3].shipPipe,q=p.reduce((a,b)=>a+b,0);p.fill(0);T.lost+=q;T.seized[3]=w;n.qty=q;n.tier=3;
+      n.title='Police drone found the field';n.body=`Everything growing at Uncle Bud's went up in a very expensive bonfire. ${q} bags gone, and the whole neighbourhood had a nice evening.`;
+    }else if(e.type==='snitch'){
+      n.type='arrest';const t=T.t[e.tier];t.jail=Math.max(t.jail,2);t.fine+=BAIL;
+      n.title=`A courier snitched on ${TIERS[e.tier].name}`;n.body=`He got caught with one bag and named everyone he has ever met. In jail for 2 weeks, bail $${BAIL}.`;
+    }else if(e.type==='dry'){
+      T.t[3].hold=Math.max(T.t[3].hold,2);n.type='trouble';n.big='STILL WET!';n.tier=3;
+      n.title='Curing is running 2 weeks late';n.body="The harvest needs to dry before anyone will buy it. Nothing leaves Uncle Bud's shed for 2 weeks, then it all lands at once.";
+    }else if(e.type==='washout'){
+      T.t[e.link].hold=Math.max(T.t[e.link].hold,2);n.type='trouble';n.big='LANDSLIDE!';n.tier=e.link+1;
+      n.title='Monsoon closed the hill road';n.body=`${LINKS[e.link]} is stuck for 2 weeks. The bags turn up later in one big lump.`;
+    }else if(e.type==='checkpoint'){
+      T.t[e.link].hold=Math.max(T.t[e.link].hold,1);T.t[e.link+1].fine+=25;n.major=false;n.line=`Highway checkpoint held up ${LINKS[e.link]} for a week. $25 gone on chai-pani.`;
+    }else if(e.type==='mould'){
+      const t=T.t[e.tier],q=Math.floor(t.inv*.3);t.inv-=q;T.shrink+=q;n.type='trouble';n.big='MOULD!';
+      n.title=`Mould in ${TIERS[e.tier].name}'s stash`;n.body=`Monsoon humidity got in and ${q} bags went fuzzy. Holding extra stock has a cost beyond the $0.50.`;
+    }else if(e.type==='midbatch'){
+      T.dem.push({delta:-3,until:w+3});n.type='trouble';n.big='THIS IS OREGANO';n.tier=0;
+      n.title='Word got out the batch was weak';n.body="Customers are unimpressed. Lil' Dime sells 3 fewer bags a week for the next 3 weeks.";
+    }else if(e.type==='cashstuck'){
+      const t=T.t[e.tier];t.broke=Math.max(t.broke,1);n.type='trouble';n.big='CASH STUCK!';
+      n.title=`${TIERS[e.tier].name} can't pay anyone`;n.body='The payment went off with a guy called Rocky and his phone is off. No cash means no order this week.';
+    }else if(e.type==='rival'){
+      T.dem.push({delta:-3,until:w+4});n.type='trouble';n.big='PRICE WAR!';n.tier=0;
+      n.title='New dealer on the block';n.body="He's cheaper and he brought a loyalty card. Demand drops by 3 bags a week for 4 weeks.";
+    }else if(e.type==='exams'){
+      T.dem.push({delta:-3,until:w+2});n.major=false;n.line='Exam week on campus. Demand dips while the stoners pretend to study.';
+    }else if(e.type==='ghost'){
+      const p=T.t[e.link].shipPipe,q=p[0];p[0]=0;T.shrink+=q;n.type='trouble';n.big='GHOSTED!';n.tier=e.link+1;
+      n.title=q?`Courier vanished with ${q} bags`:'Courier vanished with an empty bag';n.body=`Whoever was driving ${LINKS[e.link]} switched his phone off. No police involved, just bad vendor management.`;
+    }else if(e.type==='skim'){
+      const p=T.t[e.link].shipPipe,q=Math.ceil(p[0]*.15);p[0]-=q;T.shrink+=q;n.major=false;n.line=`Middleman on ${LINKS[e.link]} skimmed ${q} ${q===1?'bag':'bags'} and blamed moisture loss.`;
+    }else if(e.type==='power'){
+      const p=T.t[3].shipPipe,q=Math.floor(p[1]*.4);p[1]-=q;T.shrink+=q;n.major=false;n.line=`Power cut at the grow room. ${q} bags never made it.`;
+    }else if(e.type==='fourtwenty'){
+      n.bad=false;n.tier=0;n.title='Demand explodes';n.body='Everyone remembered the date at once. Customer demand spikes this week. It will not last, and your orders might.';
+    }
+    T.news.push(n);
+  }
+}
+function openWeek(T,w,EV){
+  T.week=w;T.news=[];T.bonus=0;
+  applyEvents(T,w,EV);
+  const d=Math.max(0,baseDemand(w)+T.bonus+T.dem.filter(m=>w<m.until).reduce((a,m)=>a+m.delta,0));T.demand.push(d);
+  T.t.forEach((t,i)=>{
+    let got=0;if(t.hold>0)t.hold--;else while(t.shipPipe.length>1)got+=t.shipPipe.shift();t.inv+=got;t.shipIn.push(got);
+    const inc=i===0?d:T.t[i-1].ordPipe.shift();t.incoming=inc;t.inH.push(inc);
+    const want=inc+t.back,off=t.jail>0||t.hosp>0,ship=off?0:Math.min(t.inv,want);
+    t.inv-=ship;t.back=want-ship;t.shipOut.push(ship);
+    if(i>0)T.t[i-1].shipPipe.push(ship);
+  });
+}
+function botOrder(t,p){
+  const supply=t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0);
+  return Math.max(0,Math.round(t.forecast+p.alpha*(p.S-t.inv+t.back)+p.beta*(t.forecast*4-supply)));
+}
+function closeWeek(T,playerTier,playerOrder,p){
+  let weekCost=0;
+  T.t.forEach((t,i)=>{
+    t.forecast+=p.theta*(t.incoming-t.forecast);
+    let o=i===playerTier?playerOrder:botOrder(t,p);
+    if(t.jail>0||t.hosp>0||t.broke>0)o=0;else if(t.rookie>0)o=Math.round(t.forecast*2+6);
+    if(i<3)t.ordPipe.push(o);else t.shipPipe.push(o);
+    t.orders.push(o);t.lastOrder=o;
+    const c=t.inv*HOLD+t.back*BACK+t.fine;t.fine=0;t.costH.push(c);weekCost+=c;
+    t.invH.push(t.inv);t.backH.push(t.back);
+    if(t.jail>0)t.jail--;
+    if(t.broke>0)t.broke--;
+    if(t.hosp>0){t.hosp--;if(t.hosp===0)t.rookie=3}else if(t.rookie>0)t.rookie--;
+  });
+  T.cost.push((T.cost.at(-1)||0)+weekCost);
+}
+const BOTS=[
+ ['Team Base Stock Bros',{theta:.3,alpha:.5,beta:.5,S:14}],
+ ['Team Bong-Whip Effect',{theta:.6,alpha:.45,beta:.05,S:16}],
+ ['Team Couch Lock',{theta:.1,alpha:.1,beta:.05,S:10}],
+ ['Team Munchies',{theta:.4,alpha:.3,beta:.15,S:20}],
+ ['Team Hash Tag',{theta:.25,alpha:.35,beta:.3,S:12}],
+ ['Team Baked Beans',{theta:.5,alpha:.6,beta:.1,S:12}],
+ ['Team Reefer Madness',{theta:.8,alpha:.8,beta:.02,S:24}]];
+const MATE={theta:.3,alpha:.3,beta:.2,S:12};
+
+/* ---------- state + ui ---------- */
+let roomCode='KUSH',roomSeed=0,myName='',myToken='',T,EV,me=2,heat='spicy',week=5,remain=WEEK_SECS,paused=false,busy=false,done=false,tab='Order',queue=[],botRuns=[],logRows=[];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function say(text,bad){logRows.unshift({text,bad});$('log').innerHTML=logRows.slice(0,40).map(r=>`<li class="${r.bad?'bad':''}">${r.text}</li>`).join('')}
+function isLocked(){const t=T.t[me];return t.jail>0||t.hosp>0||t.rookie>0||t.broke>0}
+function newGame(){
+  EV=makeEvents(roomSeed,heat);T=makeTeam();
+  botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,-1,0,p)}return{name,cost:B.cost}});
+  for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,me,4,MATE)}
+  week=5;done=false;paused=false;busy=false;queue=[];logRows=[];tab='Order';
+  $('pause').textContent='Pause';$('comic').hidden=true;
+  $('roleTitle').textContent=TIERS[me].role;
+  say('Scanner quiet. Too quiet.');
+  openWeek(T,week,EV);startWeek();
+}
+function startWeek(){
+  remain=WEEK_SECS;busy=false;
+  for(const n of T.news){
+    const line=n.line||`${n.title}. ${n.body}`;
+    say(`Wk ${week}: ${line}`,n.bad);
+    if(n.major)queue.push(n);
+  }
+  render();mcSay();showNext();
+}
+const CAPS={seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
+const LINES={seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Biggest day of the year. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
+const QUIET=['Order what you need, not what you fear.','Lead time is two weeks of pure suspense.','Remember the bags you already ordered.','Stay smooth. The bullwhip loves panic.','Backlog costs double. Stash costs half. Think on that.'];
+function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week%QUIET.length]}
+
+/* ---------- sound: original beat, synthesized in the browser ---------- */
+let ac,bus,noiseBuf,soundOn=false,step=0,nextT=0;
+const SIXTEENTH=60/88/4;
+function initAudio(){
+  if(ac)return;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  bus=ac.createGain();bus.gain.value=.55;const c=ac.createDynamicsCompressor();bus.connect(c);c.connect(ac.destination);
+  noiseBuf=ac.createBuffer(1,ac.sampleRate/2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+}
+function tone(f,t,dur,type,vol,to){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(bus);o.start(t);o.stop(t+dur+.02);
+}
+function noise(t,dur,vol,hp){
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=hp;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(bus);s.start(t);s.stop(t+dur+.02);
+}
+const ROOTS=[49,58.27,65.41,55],LEAD=[[587,622],[698,659],[784,698],[587,523]];
+function tick(t,n){
+  const bar=Math.floor(n/16)%4,s=n%16,swing=s%2?SIXTEENTH*.22:0,at=t+swing;
+  if([0,7,10].includes(s))tone(130,at,.2,'sine',.9,42);
+  if(s===4||s===12)noise(at,.16,.42,1500);
+  if(s%2===0)noise(at,.04,.14,7000);
+  if([0,3,6,10,14].includes(s)){const r=ROOTS[bar];tone(s===14?r*1.5:r,at,SIXTEENTH*2.4,'triangle',.5,s===14?r:undefined)}
+  if(s===2||s===9){const r=ROOTS[bar]*4;[1,1.2,1.5].forEach(k=>tone(r*k,at,.22,'square',.022))}
+  if(s===0&&n%32===0){const[a,b]=LEAD[bar];tone(a,at,SIXTEENTH*12,'sine',.1,b)}
+}
+function pump(){
+  if(!soundOn)return;
+  while(nextT<ac.currentTime+.14){tick(nextT,step++);nextT+=SIXTEENTH}
+}
+function sting(type){
+  if(!soundOn)return;
+  const t=ac.currentTime+.02;
+  if(type==='shot'){noise(t,.35,1,300);tone(160,t,.4,'sawtooth',.5,40)}
+  else if(type==='seize'||type==='raid'||type==='arrest'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
+  else if(type==='fourtwenty'){[0,.2,.4,.75].forEach(d=>[311,466,622].forEach(f=>tone(f,t+d,.17,'sawtooth',.11)))}
+  else tone(300,t,.5,'triangle',.28,70);
+}
+
+function showNext(){
+  if(!queue.length){$('comic').hidden=true;return}
+  const n=queue.shift(),c=$('comic');
+  const caps=CAPS[n.type]||CAPS.trouble,cap=caps[week%caps.length],art=scene(n).replace(/<\/div>$/,`<span class="loopbadge">LOOP</span><div class="vinecap">${cap}</div></div>`);
+  sting(n.type);mcSay(n);
+  c.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${n.title}">${art}<div class="panelbody"><h3>${n.title}</h3><p>${n.body}</p><button class="btn" id="dismiss" type="button">${n.type==='done'?'See the damage':'Back to work'}</button></div></div>`;
+  c.hidden=false;$('dismiss').focus();
+}
+function tierHTML(i){
+  const t=T.t[i],mine=i===me,cls=t.jail>0?'jail':t.hosp>0?'hosp':'';
+  const chip=t.jail>0?`<div class="chip">IN JAIL ${t.jail} WK</div>`:t.hosp>0?`<div class="chip">HOSPITAL ${t.hosp} WK</div>`:t.rookie>0?`<div class="chip rookie">COUSIN PINTU IN CHARGE</div>`:t.broke>0?`<div class="chip rookie">NO CASH</div>`:i===3&&t.hold>0?`<div class="chip rookie">STILL CURING ${t.hold} WK</div>`:'';
+  const seized=i===3&&T.seized[3]===week?`<div class="chip seized">GREENHOUSE BUSTED</div>`:'';
+  const mood=t.hosp>0?'x':t.jail>0?'sad':'';
+  const left=mine?`<div class="prop">${paper(t.incoming)}</div>`:`<div class="prop">${PROPS[i]}</div>`;
+  const right=mine?`<div class="prop">${crate(t.shipIn.at(-1))}</div>`:`<div class="prop"></div>`;
+  const stock=mine?(t.back>0?`<div class="stock owed">-${t.back}<small>owed</small></div>`:`<div class="stock">${t.inv}<small>bags</small></div>`):`<div class="stock">???<small>no idea</small></div>`;
+  let row;
+  if(mine){
+    const lock=isLocked()||done,word=i===3?'Plant':'Order',val=lock?0:t.incoming;
+    const lbl=t.rookie>0?'Pintu has the phone':t.jail>0?'No phone in the cell':t.hosp>0?'Heavily sedated':t.broke>0?'Cash is stuck':`${word} from ${TIERS[i].up||'the soil'}`;
+    row=`<form id="orderForm" novalidate><label for="orderQty">${lbl}</label><input id="orderQty" type="number" min="0" max="999" inputmode="numeric" value="${val}" ${lock?'disabled':''}><button class="submit" type="submit" ${done?'disabled':''}>${lock?'Skip the week':'Submit'}</button></form><span class="ghost">Last order: ${t.lastOrder??4}</span>`;
+  }else row=`<span class="ghost">${TIERS[i].role} orders in private. You see nothing until the debrief.</span>`;
+  return `<section class="tier ${mine?'me':''} ${cls}" aria-label="${TIERS[i].role}">${chip}${seized}${left}<div class="pill"><div class="portrait">${face(i,mood)}</div><div class="who"><b>${TIERS[i].name}</b><span>${TIERS[i].role}</span></div>${stock}</div>${right}<div class="orderrow">${row}</div></section>`;
+}
+function linkHTML(l){
+  const s=T.seized[l]===week;
+  return `<div class="link"><i class="o"></i><i class="s"></i>${s?'<span class="stamp">SEIZED</span>':T.t[l].hold>0?'<span class="stamp">ROAD BLOCKED</span>':'<em>orders go up, bags come down</em>'}</div>`;
+}
+function renderBoard(){
+  let h='';[3,2,1,0].forEach(i=>{h+=tierHTML(i);if(i>0)h+=linkHTML(i-1)});
+  $('board').innerHTML=h;
+}
+function renderResults(){
+  const t=T.t[me];
+  $('wk').textContent=`${week} of ${LAST}`;
+  $('time').textContent=done?0:remain;
+  $('scenario').textContent=`classic_w_${heat}`;
+  $('invcost').textContent=t.back>0?`$ ${(t.back*BACK).toFixed(2)} = ${t.back} owed * $1.00`:`$ ${(t.inv*HOLD).toFixed(2)} = ${t.inv} * $0.50`;
+  $('total').textContent='$ '+t.costH.reduce((a,b)=>a+b,0).toFixed(2);
+}
+function chart(series){
+  const W=440,H=176,L=34,R=10,U=12,B=24,all=series.flatMap(s=>s.data),top=Math.max(10,...all),step=[5,10,20,25,50,100,200,500].find(s=>s*4>=top)||1000,maxY=step*4;
+  const sx=x=>L+x/LAST*(W-L-R),sy=y=>H-B-y/maxY*(H-U-B);
+  let g='';
+  for(let k=0;k<=4;k++){const v=k*step;g+=`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:#E4E5EE"/><text x="${L-5}" y="${sy(v)+4}" text-anchor="end" font-size="10.5" style="fill:#3A3FA8">${v}</text>`}
+  for(let x=0;x<=LAST;x+=7)g+=`<text x="${sx(x)}" y="${H-7}" text-anchor="middle" font-size="10.5" style="fill:#3A3FA8">${x}</text>`;
+  g+=`<line x1="${sx(20)}" x2="${sx(20)}" y1="${U}" y2="${H-B}" stroke-dasharray="3 3" style="stroke:#2F8A46"/><text x="${sx(20)+3}" y="${U+9}" font-size="10" style="fill:#2F8A46">4/20</text>`;
+  for(const w of Object.keys(EV)){if(+w<=week&&EV[w].some(e=>['seize','raid','arrest','shot','drone','snitch'].includes(e.type)))g+=`<path d="M${sx(+w)-3} ${H-B}h6l-3 -6z" style="fill:#E0332F"/>`}
+  for(const s of series){g+=`<polyline fill="none" stroke-width="1.8" stroke-linejoin="round" style="stroke:${s.color}" points="${s.data.map((v,i)=>`${sx(i+1).toFixed(1)},${sy(v).toFixed(1)}`).join(' ')}"/>`}
+  const leg=`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}<span><i style="background:#E0332F"></i>police or gunfire</span></div>`;
+  return `<div class="chartbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map(s=>s.label).join(', ')} by week">${g}</svg>${leg}</div>`;
+}
+function ranks(){
+  const k=T.cost.length-1,rows=botRuns.map(b=>({name:b.name,cost:b.cost[k]}));
+  rows.push({name:'Team420',cost:T.cost[k],you:true});
+  return rows.sort((a,b)=>a.cost-b.cost);
+}
+const money=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
+function sd(a){const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)}
+function renderTab(){
+  const t=T.t[me],names=['Inventory','Order','Shipments','Scores'].concat(done?['Debrief']:[]);
+  $('tabs').innerHTML=names.map(n=>`<button role="tab" type="button" aria-selected="${n===tab}" data-tab="${n}">${n}</button>`).join('');
+  let h='';
+  if(tab==='Inventory')h=`<div class="tabhead">Stash and Backlog</div>`+chart([{data:t.invH,color:'#2F8A46',label:'Bags in stash'},{data:t.backH,color:'#E0332F',label:'Bags owed'}]);
+  if(tab==='Order')h=`<div class="tabhead">Incoming Order</div>`+chart([{data:t.inH,color:'#222',label:'Incoming'}])+`<div class="tabhead">Outgoing Order</div>`+chart([{data:t.orders,color:'#5C55AE',label:'Outgoing'}]);
+  if(tab==='Shipments')h=`<div class="tabhead">Incoming Shipment</div>`+chart([{data:t.shipIn,color:'#222',label:'Incoming'}])+`<div class="tabhead">Outgoing Shipment</div>`+chart([{data:t.shipOut,color:'#B9833F',label:'Outgoing'}]);
+  if(tab==='Scores')h=boardHTML()+`<div class="tabhead">Bot teams at week ${T.cost.length}</div><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Team</th><th>Team Cost</th></tr></thead><tbody>${ranks().map((r,i)=>`<tr class="${r.you?'you':''}"><td>${i+1}</td><td>${r.name}</td><td>${money(r.cost)}</td></tr>`).join('')}</tbody></table></div>`;
+  if(tab==='Debrief'){
+    const dem=T.demand.slice(4),sdD=sd(dem);
+    const rows=[0,1,2,3].map(i=>{const x=T.t[i],o=x.orders.slice(4);return `<tr class="${i===me?'you':''}"><td>${TIERS[i].role}</td><td>${Math.max(...o)}</td><td>${(sd(o)/sdD).toFixed(1)}x</td><td>${money(x.costH.reduce((a,b)=>a+b,0))}</td></tr>`}).join('');
+    const peak=Math.max(...T.t[3].orders.slice(4)),place=ranks().findIndex(r=>r.you)+1;
+    h=`<div class="tabhead">What actually happened</div>`+chart([{data:T.demand,color:'#222',label:'Stoners'},{data:T.t[0].orders,color:'#2F8A46',label:'Dealer'},{data:T.t[1].orders,color:'#5C55AE',label:'Wholesaler'},{data:T.t[2].orders,color:'#EDB021',label:'Distributor'},{data:T.t[3].orders,color:'#E0332F',label:'Grower'}])+
+    `<div class="tablewrap"><table><thead><tr><th>Tier</th><th>Peak order</th><th>Bullwhip</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Team420 placed ${place} of ${BOTS.length+1}. Customers never wanted more than ${Math.max(...T.demand)} bags in a week, and the grower still planted ${peak}. Police took ${T.lost} bags and mould, couriers and skimming took ${T.shrink} more, but most of the pain came from lead times and nobody sharing information. Bullwhip is order variability divided by customer demand variability.</p>`;
+  }
+  $('tabbody').innerHTML=h;
+}
+function render(){renderBoard();renderResults();renderTab();$('statusbar').textContent=done?'Game over. Lawyer on line one.':isLocked()?'Your hands are tied this week':'Place your order'}
+function submit(){
+  if(busy||done)return;
+  const inp=$('orderQty');let v=parseInt(inp?.value,10);v=Number.isFinite(v)?Math.min(999,Math.max(0,v)):0;
+  busy=true;
+  closeWeek(T,me,v,MATE);
+  if(week===LAST){done=true;busy=false;tab='Debrief';report();render();
+    const place=ranks().findIndex(r=>r.you)+1;
+    queue.push({type:'done',tier:me,title:`Team420 finished ${place} of ${BOTS.length+1}`,body:`Team cost: $${money(T.cost.at(-1))}. Police took ${T.lost} bags and shrinkage took ${T.shrink}. Check the debrief for the bullwhip damage.`});
+    showNext();return}
+  report();
+  const steps=['Shipping bags downstream','Reading new orders','Receiving shipment into inventory'];
+  const go=i=>{
+    if(i<steps.length&&!reduced){$('statusbar').textContent=steps[i];setTimeout(()=>go(i+1),320);return}
+    week++;openWeek(T,week,EV);startWeek();
+  };
+  go(0);
+}
+$('board').addEventListener('submit',e=>{e.preventDefault();submit()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab()}});
+$('comic').addEventListener('click',e=>{if(e.target.id==='dismiss'){showNext();if($('comic').hidden&&!done)$('orderQty')?.focus()}});
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
+$('restart').addEventListener('click',newGame);
+$('mcDog').innerHTML=doggy();
+$('beat').addEventListener('click',async e=>{initAudio();await ac.resume();soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundOn);bus.gain.value=soundOn?.55:0;if(soundOn)nextT=ac.currentTime+.05});
+setInterval(()=>{if(ac)pump()},40);
+$('role').addEventListener('change',e=>{me=+e.target.value;newGame()});
+$('player').addEventListener('change',e=>{myName=cleanName(e.target.value)||myName;e.target.value=myName;store('eweed_name',myName);$('teamName').textContent=myName;report()});
+$('copyLink').addEventListener('click',async e=>{const b=e.currentTarget,url=inviteURL(roomCode);try{await navigator.clipboard.writeText(url);b.textContent='Copied'}catch{b.textContent=url}setTimeout(()=>b.textContent='Copy invite link',2500)});
+$('newRoom').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{const code=await sb('/rest/v1/rpc/create_room',{method:'POST',body:JSON.stringify({p_heat:$('heat').value})});location.href=inviteURL(code)}catch{b.disabled=false;$('roomState').textContent='Could not create a room. Try again.'}});
+setInterval(()=>{
+  if(paused||busy||done||!$('comic').hidden)return;
+  remain--;$('time').textContent=remain;
+  if(remain<=0)submit();
+},1000);
+
+/* ---------- room + leaderboard (Supabase REST, no library needed) ---------- */
+const SB='https://ahbknljtrolficrcsajc.supabase.co',KEY='sb_publishable_XewX1I85FZqey93Yp-ozzg_bpDiFRD-';
+let online=false,board=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanName=s=>String(s).replace(/\s+/g,' ').trim().slice(0,24);
+function load(k){try{return localStorage.getItem(k)}catch{return null}}
+function store(k,v){try{localStorage.setItem(k,v)}catch{}}
+const inviteURL=c=>location.origin+location.pathname+'?room='+c;
+async function sb(path,opts={}){
+  const r=await fetch(SB+path,{...opts,signal:AbortSignal.timeout(6000),headers:{apikey:KEY,'Content-Type':'application/json'}});
+  if(!r.ok)throw new Error('supabase '+r.status);
+  return r.json();
+}
+function report(){
+  if(!online||!T.cost.length)return;
+  sb('/rest/v1/rpc/report_progress',{method:'POST',body:JSON.stringify({p_room:roomCode,p_player:myName,p_token:myToken,p_role:me,p_week:Math.min(week,LAST),p_team_cost:T.cost.at(-1),p_bags_lost:T.lost+T.shrink,p_finished:done})})
+   .then(ok=>{if(!ok)$('roomState').textContent='That name is taken here. Pick another.';else fetchBoard()})
+   .catch(()=>{$('roomState').textContent='Scoreboard unreachable, game still works'});
+}
+async function fetchBoard(){
+  if(!online)return;
+  try{
+    board=await sb(`/rest/v1/scores?room_code=eq.${roomCode}&select=player,role,week,team_cost,bags_lost,finished&limit=300`);
+    board.sort((a,b)=>(b.finished-a.finished)||(a.finished?a.team_cost-b.team_cost:b.week-a.week||a.team_cost-b.team_cost));
+    $('roomState').textContent=`${board.length} ${board.length===1?'player':'players'}, ${heat} heat`;
+    if(tab==='Scores')renderTab();
+  }catch{}
+}
+function boardHTML(){
+  const head=`<div class="tabhead">Room ${esc(roomCode)} leaderboard</div>`;
+  if(!online)return head+`<p class="note" style="padding-top:10px">The class scoreboard is offline, so only bot teams show here.</p>`;
+  if(!board.length)return head+`<p class="note" style="padding-top:10px">Nobody has scored here yet. Submit one order and you're on the board.</p>`;
+  return head+`<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Role</th><th>Team Cost</th><th>Week</th></tr></thead><tbody>${board.map((r,i)=>`<tr class="${r.player===myName?'you':''}"><td>${i+1}</td><td>${esc(r.player)}</td><td>${esc(TIERS[r.role]?.role??'')}</td><td>${money(+r.team_cost)}</td><td>${r.finished?'Done':r.week}</td></tr>`).join('')}</tbody></table></div>`;
+}
+async function boot(){
+  roomCode=(new URLSearchParams(location.search).get('room')||'KUSH').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'KUSH';
+  myName=load('eweed_name')||`Stoner ${100+Math.floor(Math.random()*900)}`;store('eweed_name',myName);
+  myToken=load('eweed_token')||crypto.randomUUID();store('eweed_token',myToken);
+  $('player').value=myName;$('teamName').textContent=myName;
+  try{
+    let rows=await sb(`/rest/v1/rooms?code=eq.${roomCode}&select=code,heat,seed`);
+    if(!rows.length){roomCode='KUSH';rows=await sb('/rest/v1/rooms?code=eq.KUSH&select=code,heat,seed')}
+    heat=rows[0].heat;roomSeed=rows[0].seed;online=true;
+  }catch{
+    roomSeed=Math.floor(Math.random()*1e9);$('roomState').textContent='Scoreboard offline, playing solo';
+  }
+  $('roomCode').textContent=roomCode;$('comp').textContent='game420'+roomCode.toLowerCase();
+  newGame();fetchBoard();
+  setInterval(()=>{if(!document.hidden)fetchBoard()},12000);
+}
+boot();
+</script>
+</body></html>
