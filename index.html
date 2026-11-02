@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Irresponsible E-Weed Game</title>
+<title>Mary Jane e-Game</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Karla:wght@400;700;800&display=swap">
@@ -38,6 +38,12 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .newroom{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
 .seatrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
 #lobby p{margin:0}
+.finds{list-style:none;margin:0;padding:8px;display:flex;flex-direction:column;gap:6px}
+.finds li{background:var(--paper);padding:8px 10px;border-left:5px solid #E0332F}
+.finds li.good{border-left-color:#2F8A46}
+.finds span{color:var(--muted);font-size:13.5px}
+.gamerow{background:var(--haze-soft);margin:8px}
+.gamerow summary{cursor:pointer;padding:8px 10px;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;padding:8px}
 .kpi{background:var(--paper);padding:7px 9px}
 .kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
@@ -213,7 +219,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 
 <div class="app">
   <header class="top">
-    <h1><svg aria-hidden="true"><use href="#leaf"></use></svg><span>Irresponsible E-Weed Game (<span id="roleTitle">Distributor</span>)</span></h1>
+    <h1><svg aria-hidden="true"><use href="#leaf"></use></svg><span>Mary Jane e-Game (<span id="roleTitle">Distributor</span>)</span></h1>
     <figure class="guestcard"><img src="assets/guest.jpg" alt="Special guest"><figcaption>Special guest</figcaption></figure>
     <div class="controls">
       <label for="role">Play as
@@ -264,7 +270,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
         <dl class="res">
           <dt>Your team name:</dt><dd id="teamName">Team420</dd>
           <dt>Student id:</dt><dd>witness_protection</dd>
-          <dt>Competition:</dt><dd id="comp">game420</dd>
+          <dt>Competition:</dt><dd id="comp">mj</dd>
           <dt>Scenario:</dt><dd id="scenario">classic_w_narcos</dd>
           <dt>Week:</dt><dd id="wk"></dd>
           <dt>Time Remaining (secs):</dt><dd id="time" class="red"></dd>
@@ -307,8 +313,25 @@ const PRESETS={
  short:{label:'Short Game',note:'24 weeks.',weeks:24},
  narcos:{label:'Full Narcos',note:'Maximum chaos.',heat:'narcos'}};
 const BASE={visibility:'local',lead:2,heat:'spicy',demand:'spike',weeks:42,secs:20,hold:.5,back:1,bots:'mixed'};
-const MATES={mixed:{theta:.3,alpha:.3,beta:.2,S:12},smart:{theta:.3,alpha:.5,beta:.5,S:14},panic:{theta:.7,alpha:.7,beta:.03,S:18}};
-function makeDemand(seed,kind){const r=mulberry(seed^7777),d=[];for(let w=0;w<=LAST;w++){d[w]=w<5?4:kind==='spike'?(w===20?20:(w===19||w===21)?12:8):kind==='noisy'?Math.max(1,8+Math.round((r()-.5)*9)):8}return d}
+const MATES={mixed:{theta:.25,alpha:.3,beta:.4,S:12,track:true},smart:{theta:.15,alpha:.2,beta:.5,S:10,track:true},panic:{theta:.7,alpha:.7,beta:.03,S:18}};
+const OCCASIONS=[['Halloween week','TRICK OR TREAT!'],['New Year','HAPPY NEW YEAR!'],['Diwali','HAPPY DIWALI!'],['Holi','HAPPY HOLI!'],['Fest week','FEST WEEK!'],['Exam results','RESULTS ARE OUT!'],['Placement week','PLACEMENTS!'],['A long weekend','LONG WEEKEND!'],['4/20','HAPPY 4/20!'],['A viral reel','GONE VIRAL!']];
+const SHAPES={flash:[2.6],wave:[1.5,2.2,1.5],plateau:[1.7,1.7,1.7,1.7],double:[2.3,1,2],hangover:[2.5,.5,.5]};
+let SPIKES=[];
+function makeDemand(seed,kind){
+  const r=mulberry(seed^7777),d=[];SPIKES=[];
+  for(let w=0;w<=LAST;w++)d[w]=w<5?4:kind==='noisy'?Math.max(1,8+Math.round((r()-.5)*9)):8;
+  if(kind==='spike'){
+    const pool=[...OCCASIONS],shapes=Object.keys(SHAPES),count=LAST<30?2:2+Math.floor(r()*2);
+    let w=8+Math.floor(r()*6);
+    for(let i=0;i<count&&w<LAST-3;i++){
+      const [occ]=[pool.splice(Math.floor(r()*pool.length),1)[0]],shape=shapes[Math.floor(r()*shapes.length)];
+      SHAPES[shape].forEach((m,k)=>{if(w+k<=LAST)d[w+k]=Math.round(d[w+k]*m)});
+      SPIKES.push({w,name:occ[0],big:occ[1],shape});
+      w+=8+Math.floor(r()*7);
+    }
+  }
+  return d;
+}
 
 /* ---------- art ---------- */
 function face(i,mood=''){
@@ -347,7 +370,7 @@ function scene(n){
   if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
   if(n.type==='done')return `<div class="scene done">${burst()}<img class="guest" src="assets/guest.jpg" alt="Special guest"><div class="big" style="color:var(--kush)">WEEK 42!</div><div class="dogcameo">${doggy()}</div></div>`;
   const leaves=[6,22,40,58,76,90].map((l,i)=>`<svg class="leafy" style="left:${l}%;animation-delay:-${i*.5}s" viewBox="-50 -52 100 100" aria-hidden="true">${blades}</svg>`).join('');
-  return `<div class="scene party">${leaves}<div class="big" style="color:var(--kush)">HAPPY 4/20!</div><img class="guest" src="assets/guest.jpg" alt="Special guest for 4/20"><div class="dogcameo">${doggy()}</div></div>`;
+  return `<div class="scene party">${leaves}<div class="big" style="color:var(--kush)">${n.big}</div><img class="guest" src="assets/guest.jpg" alt="Special guest for 4/20"><div class="dogcameo">${doggy()}</div></div>`;
 }
 
 /* ---------- engine ---------- */
@@ -378,11 +401,12 @@ function makeEvents(seed,heat){
     power:()=>({type:'power'})};
   const bag=['seize','seize','raid','arrest','shot','drone','snitch','dry','washout','checkpoint','mould','midbatch','cashstuck','rival','exams','ghost','skim','power','mites','roommate','festival','lucky'];
   for(let w=6;w<=LAST;w++){ev[w]=[];if(r()<HEAT[heat])ev[w].push(make[pick(bag)]())}
-  if(heat==='none'){if(cfg.demand==='spike')ev[20].push({type:'fourtwenty'});return ev}
+  const addSpikes=()=>SPIKES.forEach(x=>{(ev[x.w]=ev[x.w]||[]).push({type:'fourtwenty',name:x.name,big:x.big})});
+  if(heat==='none'){addSpikes();return ev}
   ev[7]=[make.seize()];
   ev[10]=[make.washout()];
   if(heat!=='chill'){ev[13]=[make.arrest()];ev[17]=[make.shot()]}
-  if(cfg.demand==='spike')ev[20].push({type:'fourtwenty'});
+  addSpikes();
   return ev;
 }
 function baseDemand(w){return DEM[w]}
@@ -446,7 +470,7 @@ function applyEvents(T,w,EV){
     }else if(e.type==='power'){
       const p=T.t[3].shipPipe,k=p.length-1,q=Math.floor(p[k]*.4);p[k]-=q;T.shrink+=q;n.major=false;n.line=`Power cut at the grow room. ${q} bags never made it.`;
     }else if(e.type==='fourtwenty'){
-      n.bad=false;n.tier=0;n.title='Demand explodes';n.body='Everyone remembered the date at once. Customer demand spikes this week. It will not last, and your orders might.';
+      n.bad=false;n.tier=0;n.big=e.big;n.title=`${e.name}: demand just jumped`;n.body='It could last a week or a month. Nobody told the supply chain, and your orders will still be arriving after it ends.';
     }
     T.news.push(n);
   }
@@ -463,20 +487,29 @@ function openWeek(T,w,EV){
     if(i>0)T.t[i-1].shipPipe.push(ship);
   });
 }
-function botOrder(t,p){
-  const supply=t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0);
-  return Math.max(0,Math.round(t.forecast+p.alpha*(p.S-t.inv+t.back)+p.beta*(t.forecast*2*LEAD-supply)));
+function learn(t,p){
+  /* calm bots treat one odd week as a blip, and believe it only if it repeats */
+  const x=t.incoming,odd=p.calm&&(x>t.forecast*1.5+1||x<t.forecast*.5-1);
+  t.oddRun=odd?(t.oddRun||0)+1:0;
+  t.forecast+=(odd?(t.oddRun>=2?.5:.08):p.theta)*(x-t.forecast);
 }
-function closeWeek(T,map,p){
+function botOrder(t,p,owed=0){
+  const supply=t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0)+(p.track?owed:0);
+  let o=t.forecast+p.alpha*(p.S-t.inv+t.back)+p.beta*(t.forecast*2*LEAD-supply);
+  if(p.cap){const last=t.lastOrder??4;o=Math.min(o,Math.max(last*1.6,t.forecast*1.6+t.back*.35+3));o=.7*o+.3*last}
+  return Math.max(0,Math.round(o));
+}
+function closeWeek(T,map,p,over){
   let weekCost=0;
   T.t.forEach((t,i)=>{
-    t.forecast+=p.theta*(t.incoming-t.forecast);
-    let o=map[i]??botOrder(t,p);
+    const pp=over?.[i]||p;learn(t,pp);
+    let o=map[i]??botOrder(t,pp,i<3?T.t[i+1].back:0);
+    const forced=t.jail>0||t.hosp>0||t.broke>0||t.rookie>0;(t.auto=t.auto||[]).push(forced);
     if(t.jail>0||t.hosp>0||t.broke>0)o=0;else if(t.rookie>0)o=Math.round(t.forecast*2+6);
     if(i<3)t.ordPipe.push(o);else t.shipPipe.push(o);
     t.orders.push(o);t.lastOrder=o;
     const c=t.inv*HOLD+t.back*BACK+t.fine;t.holdC+=t.inv*HOLD;t.backC+=t.back*BACK;t.fineC+=t.fine;t.fine=0;t.costH.push(c);weekCost+=c;
-    t.posH.push(t.inv-t.back+t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0));
+    t.posH.push(t.inv-t.back+t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0)+(i<3?T.t[i+1].back:0));
     t.invH.push(t.inv);t.backH.push(t.back);
     if(t.jail>0)t.jail--;
     if(t.broke>0)t.broke--;
@@ -485,16 +518,17 @@ function closeWeek(T,map,p){
   T.cost.push((T.cost.at(-1)||0)+weekCost);
 }
 const BOTS=[
- ['Team Base Stock Bros',{theta:.3,alpha:.5,beta:.5,S:14}],
+ ['Team Base Stock Bros',{theta:.15,alpha:.2,beta:.5,S:10,track:true}],
  ['Team Bong-Whip Effect',{theta:.6,alpha:.45,beta:.05,S:16}],
  ['Team Couch Lock',{theta:.1,alpha:.1,beta:.05,S:10}],
  ['Team Munchies',{theta:.4,alpha:.3,beta:.15,S:20}],
- ['Team Hash Tag',{theta:.25,alpha:.35,beta:.3,S:12}],
+ ['Team Hash Tag',{theta:.25,alpha:.3,beta:.4,S:12,track:true}],
  ['Team Baked Beans',{theta:.5,alpha:.6,beta:.1,S:12}],
  ['Team Reefer Madness',{theta:.8,alpha:.8,beta:.02,S:24}]];
 let MATE=MATES.mixed,cfg={...BASE},roomCfg={...BASE,label:'Narco Classic'},practice='';
 
 /* ---------- state + ui ---------- */
+let played={},lastReview=null,historyCache='';
 let teamMode=false,teamId=null,teamInfo=null,seatsBy={},submitted=false,skew=0,comicStamp=0,lastTick=0;
 let roomCode='KUSH',roomSeed=0,myName='',myToken='',T,EV,me=2,heat='spicy',week=5,remain=WEEK_SECS,paused=false,busy=false,done=false,tab='Order',queue=[],botRuns=[],logRows=[];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -506,7 +540,7 @@ function newGame(){
   DEM=makeDemand(roomSeed,cfg.demand);EV=makeEvents(roomSeed,heat);T=makeTeam();
   botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,{},p)}return{name,cost:B.cost}});
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
-  week=5;done=false;paused=false;busy=false;queue=[];logRows=[];tab='Order';
+  played={};lastReview=null;week=5;done=false;paused=false;busy=false;queue=[];logRows=[];tab='Order';
   $('pause').textContent='Pause';$('comic').hidden=true;
   $('roleTitle').textContent=TIERS[me].role;
   say('Scanner quiet. Too quiet.');
@@ -523,14 +557,15 @@ function startWeek(){
   if(teamMode&&isLocked()&&!submitted)submitTeam();
 }
 const CAPS={seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
-const LINES={seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Biggest day of the year. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
+const LINES={seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
 const QUIET=['Order what you need, not what you fear.','Lead time is two weeks of pure suspense.','Remember the bags you already ordered.','Stay smooth. The bullwhip loves panic.','Backlog costs double. Stash costs half. Think on that.'];
 function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week%QUIET.length]}
 
 /* ---------- sound: original beat, synthesized in the browser ---------- */
 let ac,bus,noiseBuf,soundOn=false,step=0,nextT=0;
 const clip=new Audio('assets/420-clip.mp3');clip.preload='none';clip.volume=.9;
-clip.addEventListener('ended',()=>{if(bus)bus.gain.value=soundOn?.55:0});
+const music=new Audio('assets/music.mp3');music.preload='none';music.loop=true;music.volume=.45;let musicOn=false;
+clip.addEventListener('ended',()=>{if(bus)bus.gain.value=soundOn?.55:0;music.volume=.45});
 const SIXTEENTH=60/88/4;
 function initAudio(){
   if(ac)return;
@@ -558,7 +593,7 @@ function tick(t,n){
   if(s===0&&n%32===0){const[a,b]=HOOK[bar];tone(a,at,SIXTEENTH*12,'sine',.1,b)}
 }
 function pump(){
-  if(!soundOn)return;
+  if(!soundOn||musicOn)return;
   while(nextT<ac.currentTime+.14){tick(nextT,step++);nextT+=SIXTEENTH}
 }
 function sting(type){
@@ -566,7 +601,7 @@ function sting(type){
   const t=ac.currentTime+.02;
   if(type==='shot'){noise(t,.35,1,300);tone(160,t,.4,'sawtooth',.5,40)}
   else if(type==='seize'||type==='raid'||type==='arrest'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
-  else if(type==='fourtwenty'){bus.gain.value=.1;clip.currentTime=0;clip.play().catch(()=>{bus.gain.value=.55})}
+  else if(type==='fourtwenty'){bus.gain.value=.1;music.volume=.08;clip.currentTime=0;clip.play().catch(()=>{bus.gain.value=.55;music.volume=.45})}
   else tone(300,t,.5,'triangle',.28,70);
 }
 
@@ -622,22 +657,75 @@ function renderResults(){
   $('invcost').textContent=t.back>0?`$ ${(t.back*BACK).toFixed(2)} = ${t.back} owed * $${BACK.toFixed(2)}`:`$ ${(t.inv*HOLD).toFixed(2)} = ${t.inv} * $${HOLD.toFixed(2)}`;
   $('total').textContent='$ '+t.costH.reduce((a,b)=>a+b,0).toFixed(2);
 }
-function chart(series){
+function chart(series,plain=false){
   const W=440,H=176,L=34,R=10,U=12,B=24,all=series.flatMap(s=>s.data),top=Math.max(10,...all),low=Math.min(0,...all),step=[5,10,20,25,50,100,200,500,1000].find(s=>s*4>=top-low+(low<0?s:0))||2000,base=Math.floor(low/step)*step;
-  const sx=x=>L+x/LAST*(W-L-R),sy=y=>H-B-(y-base)/(4*step)*(H-U-B);
+  const last=plain?Math.max(...series.map(x=>x.data.length)):LAST,sx=x=>L+x/last*(W-L-R),sy=y=>H-B-(y-base)/(4*step)*(H-U-B);
   let g='';
   for(let k=0;k<=4;k++){const v=base+k*step;g+=`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:#E4E5EE"/><text x="${L-5}" y="${sy(v)+4}" text-anchor="end" font-size="10.5" style="fill:#3A3FA8">${v}</text>`}
-  for(let x=0;x<=LAST;x+=7)g+=`<text x="${sx(x)}" y="${H-7}" text-anchor="middle" font-size="10.5" style="fill:#3A3FA8">${x}</text>`;
-  if(cfg.demand==='spike')g+=`<line x1="${sx(20)}" x2="${sx(20)}" y1="${U}" y2="${H-B}" stroke-dasharray="3 3" style="stroke:#2F8A46"/><text x="${sx(20)+3}" y="${U+9}" font-size="10" style="fill:#2F8A46">4/20</text>`;
-  for(const w of Object.keys(EV)){if(+w<=week&&EV[w].some(e=>['seize','raid','arrest','shot','drone','snitch'].includes(e.type)))g+=`<path d="M${sx(+w)-3} ${H-B}h6l-3 -6z" style="fill:#E0332F"/>`}
+  for(let x=0;x<=last;x+=7)g+=`<text x="${sx(x)}" y="${H-7}" text-anchor="middle" font-size="10.5" style="fill:#3A3FA8">${x}</text>`;
+  if(!plain)SPIKES.filter(x=>x.w<=week).forEach(x=>{g+=`<line x1="${sx(x.w)}" x2="${sx(x.w)}" y1="${U}" y2="${H-B}" stroke-dasharray="3 3" style="stroke:#2F8A46"/><text x="${sx(x.w)+3}" y="${U+9}" font-size="10" style="fill:#2F8A46">${x.name}</text>`});
+  if(!plain)for(const w of Object.keys(EV)){if(+w<=week&&EV[w].some(e=>['seize','raid','arrest','shot','drone','snitch'].includes(e.type)))g+=`<path d="M${sx(+w)-3} ${H-B}h6l-3 -6z" style="fill:#E0332F"/>`}
   for(const s of series){g+=`<polyline fill="none" stroke-width="1.8" stroke-linejoin="round" style="stroke:${s.color}" points="${s.data.map((v,i)=>`${sx(i+1).toFixed(1)},${sy(v).toFixed(1)}`).join(' ')}"/>`}
-  const leg=`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}<span><i style="background:#E0332F"></i>police or gunfire</span></div>`;
+  const leg=`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}${plain?'':'<span><i style="background:#E0332F"></i>police or gunfire</span>'}</div>`;
   return `<div class="chartbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map(s=>s.label).join(', ')} by week">${g}</svg>${leg}</div>`;
 }
 function kpi(t){
   const inc=t.inH.slice(4),out=t.shipOut.slice(4),ord=t.orders.slice(4),dem=T.demand.slice(4),n=inc.length||1,sumInc=inc.reduce((a,b)=>a+b,0)||1;
   const sdD=sd(dem)||1,inv=t.invH.slice(4),bk=t.backH.slice(4);
   return{fill:inc.reduce((a,v,i)=>a+Math.min(v,out[i]??0),0)/sumInc,bullwhip:ord.length?sd(ord)/sdD:0,avgInv:inv.reduce((a,b)=>a+b,0)/n,avgBack:bk.reduce((a,b)=>a+b,0)/n,peak:ord.length?Math.max(...ord):0,stockouts:bk.filter(v=>v>0).length,hold:t.holdC,back:t.backC,fines:t.fineC};
+}
+function analyzeGame(){
+  const t=T.t[me],from=4,inc=t.inH.slice(from),o=t.orders.slice(from),pos=t.posH.slice(from),inv=t.invH.slice(from),back=t.backH.slice(from),auto=(t.auto||[]).slice(from);
+  const rec=[],tgt=[],pre=[];
+  inc.forEach((v,i)=>{const seen=t.inH.slice(Math.max(0,from+i-3),from+i+1),F=seen.reduce((a,b)=>a+b,0)/seen.length,target=F*(2*LEAD+1)+4,before=pos[i]-o[i];rec.push(Math.max(0,Math.round(.5*v+.5*F+.5*(target-before))));tgt.push(target);pre.push(before)});
+  const wk=i=>i+from+1,free=o.map((_,i)=>!auto[i]),near=o.filter((v,i)=>free[i]&&Math.abs(v-rec[i])<=Math.max(3,rec[i]*.3)).length,n=free.filter(Boolean).length||1;
+  const over=[],under=[],blind=[];
+  o.forEach((v,i)=>{if(!free[i])return;if(v>=rec[i]+5&&v>rec[i]*1.6)over.push(wk(i));if(v<=rec[i]-5&&v<rec[i]*.5&&back[i]>0)under.push(wk(i));if(pre[i]>tgt[i]*1.5&&v>inc[i])blind.push(wk(i))});
+  const k=kpi(t),out=[],list=a=>a.length>8?`${a.slice(0,8).join(', ')} and ${a.length-8} more`:a.join(', '),add=(good,title,detail,tip)=>out.push({good,title,detail,tip});
+  const chased=SPIKES.filter(x=>{const span=SHAPES[x.shape].length,during=t.inH.slice(x.w-1,x.w-1+span),after=t.orders.slice(x.w-1,x.w+span+2);return after.length&&Math.max(...after)>Math.max(...during)*1.25});
+  if(chased.length)add(false,'Chased the spike',`After ${chased.map(x=>x.name).join(' and ')}, you ordered more than the rush itself needed.`,'Ask whether a jump will last before you match it. Order towards the average, then adjust as you learn.');
+  if(blind.length)add(false,'Forgot what was already on the way',`Weeks ${list(blind)}: you ordered more than you received while plenty was already in the pipeline.`,'Before each order, add stash and bags in transit, then subtract what you owe. That is your inventory position.');
+  if(over.length)add(false,'Over-ordered',`Weeks ${list(over)}: your order was well above the recommended level.`,'Size each order to cover demand plus the gap to your target position, and close that gap slowly.');
+  if(under.length)add(false,'Ordered too little while behind',`Weeks ${list(under)}: you owed bags but cut your order below what recovery needed.`,'While you have backlog, keep ordering at least current demand so the shortage does not grow.');
+  if(k.bullwhip>2)add(false,'Zig-zag ordering',`Your orders swung ${k.bullwhip.toFixed(1)} times as much as customer demand.`,'Change orders in small steps. Every jump you make gets bigger upstream.');
+  if(k.stockouts>inc.length*.3)add(false,'Ran out too often',`You owed bags in ${k.stockouts} of ${inc.length} weeks.`,`Backlog costs $${BACK.toFixed(2)} a bag against $${HOLD.toFixed(2)} for stock, so a little more safety stock pays off.`);
+  const avgInc=inc.reduce((a,b)=>a+b,0)/(inc.length||1);
+  if(k.avgInv>avgInc*(2*LEAD+1))add(false,'Sat on too much stock',`You held ${k.avgInv.toFixed(0)} bags on average, against demand of ${avgInc.toFixed(0)} a week.`,'Hold enough to cover your lead time plus a small buffer, and let the rest run down.');
+  if(k.fill>=.9)add(true,'Kept customers served',`You filled ${Math.round(k.fill*100)}% of orders on time.`,'');
+  if(k.bullwhip<=1.5)add(true,'Steady hand',`Your orders varied only ${k.bullwhip.toFixed(1)} times as much as customer demand.`,'');
+  if(near/n>=.6)add(true,'Good discipline',`${near} of ${n} orders were close to the recommended level.`,'');
+  let botCost=null;
+  try{
+    const B=makeTeam();for(let w=1;w<=4;w++){openWeek(B,w,EV);closeWeek(B,START_ORDERS,MATE)}
+    for(let w=5;w<=LAST;w++){openWeek(B,w,EV);const m={...(played[w]||{})};delete m[me];closeWeek(B,m,MATE,{[me]:MATES.smart})}
+    botCost=B.cost.at(-1);
+  }catch{}
+  return{at:new Date().toISOString(),room:roomCode,mode:practice?PRESETS[practice].label:cfg.label||'',practice:!!practice,role:me,team:teamInfo?.name||'',cost:T.cost.at(-1),myCost:t.costH.reduce((a,b)=>a+b,0),botCost,fill:+k.fill.toFixed(3),bullwhip:+k.bullwhip.toFixed(2),score:Math.round(near/n*100),hold:k.hold,back:k.back,fines:k.fines,spikes:SPIKES.map(x=>`${x.name} (week ${x.w})`),orders:o,rec,inc,net:inv.map((v,i)=>v-back[i]),findings:out};
+}
+function reviewHTML(r,open=true){
+  const bad=r.findings.filter(f=>!f.good),good=r.findings.filter(f=>f.good),gap=r.botCost!=null?r.cost-r.botCost:null;
+  const items=[...bad,...good].map(f=>`<li class="${f.good?'good':'bad'}"><b>${esc(f.title)}</b> ${esc(f.detail)}${f.tip?`<br><span>Next time: ${esc(f.tip)}</span>`:''}</li>`).join('');
+  return `<div class="kpis">${[['Decision score',r.score+'%'],['Fill rate',Math.round(r.fill*100)+'%'],['Bullwhip',r.bullwhip+'x'],['Team cost','$'+money(r.cost)],['Your share','$'+money(r.myCost)],...(gap==null?[]:[[gap>0?'Expert bot in your seat saves':'You beat the expert bot by','$'+money(Math.abs(gap))]])].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${esc(l)}</span></div>`).join('')}</div>
+  ${r.spikes?.length?`<p class="note">Surprises in this game: ${esc(r.spikes.join(', '))}.</p>`:''}
+  <div class="tabhead">Your orders against the recommended order</div>${chart([{data:r.inc,color:'#222',label:'Orders received'},{data:r.orders,color:'#E0332F',label:'You ordered'},{data:r.rec,color:'#2F8A46',label:'Recommended'}],true)}
+  <div class="tabhead">Mistakes and what worked</div><ul class="finds">${items||'<li>Not enough weeks to review.</li>'}</ul>`;
+}
+function saveReview(){
+  try{
+    const r=analyzeGame();lastReview=r;
+    let h=[];try{h=JSON.parse(load('mj_history')||'[]')}catch{}
+    h.unshift(r);store('mj_history',JSON.stringify(h.slice(0,20)));
+    if(session)sb('/rest/v1/rpc/save_review',{method:'POST',body:JSON.stringify({p_room:roomCode,p_data:r})}).catch(()=>{});
+  }catch(x){console.error(x)}
+}
+async function historyHTML(){
+  let rows=[];try{rows=JSON.parse(load('mj_history')||'[]')}catch{}
+  if(session){try{const d=await sb('/rest/v1/reviews?select=data&order=created_at.desc&limit=30');rows=d.map(x=>x.data)}catch{}}
+  if(!rows.length)return '<div class="tabhead">My Games</div><p class="note" style="padding-top:10px">Finish a game and its review appears here.</p>';
+  const avg=k=>rows.reduce((a,r)=>a+(+r[k]||0),0)/rows.length,trend=[...rows].reverse().map(r=>r.score);
+  return `<div class="tabhead">My Games</div><div class="kpis">${[['Games finished',rows.length],['Average decision score',Math.round(avg('score'))+'%'],['Average fill rate',Math.round(avg('fill')*100)+'%'],['Average bullwhip',avg('bullwhip').toFixed(1)+'x']].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+  ${rows.length>1?`<div class="tabhead">Decision score by game</div>${chart([{data:trend,color:'#2F8A46',label:'Decision score'}],true)}`:''}
+  ${rows.map(r=>`<details class="gamerow"><summary>${esc(new Date(r.at).toLocaleDateString())} · ${esc(r.mode||r.room)} · ${esc(TIERS[r.role]?.role??'')} · score ${r.score}%</summary>${reviewHTML(r)}</details>`).join('')}`;
 }
 function ranks(){
   const k=T.cost.length-1,rows=botRuns.map(b=>({name:b.name,cost:b.cost[k]}));
@@ -647,7 +735,7 @@ function ranks(){
 const money=v=>v.toLocaleString('en-US',{maximumFractionDigits:2});
 function sd(a){const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)}
 function renderTab(){
-  const t=T.t[me],names=['Inventory','Order','Shipments','Analytics','Scores'].concat(done?['Debrief']:[]);
+  const t=T.t[me],names=['Inventory','Order','Shipments','Analytics','Scores','My Games'].concat(done?['Debrief']:[]);
   $('tabs').innerHTML=names.map(n=>`<button role="tab" type="button" aria-selected="${n===tab}" data-tab="${n}">${n}</button>`).join('');
   let h='';
   if(tab==='Inventory')h=`<div class="tabhead">Stash and Backlog</div>`+chart([{data:t.invH,color:'#2F8A46',label:'Bags in stash'},{data:t.backH,color:'#E0332F',label:'Bags owed'}]);
@@ -659,22 +747,23 @@ function renderTab(){
     <div class="tabhead">Where your cost went</div><div class="kpis">${[['Holding','#2F8A46',k.hold],['Backlog','#E0332F',k.back],['Bail, bribes, hospital','#47428A',k.fines]].map(([l,c,v])=>`<div class="kpi"><b>$${money(v)}</b><span><i style="display:inline-block;width:10px;height:10px;background:${c};margin-right:4px"></i>${l}</span></div>`).join('')}</div>
     <div class="split" role="img" aria-label="Share of cost by type"><i style="width:${k.hold/tot*100}%;background:#2F8A46"></i><i style="width:${k.back/tot*100}%;background:#E0332F"></i><i style="width:${k.fines/tot*100}%;background:#47428A"></i></div>
     <div class="tabhead">Net stock</div>`+chart([{data:eff,color:'#2F8A46',label:'Stash minus owed'}])+
-    `<div class="tabhead">Inventory position</div>`+chart([{data:t.posH,color:'#5C55AE',label:'Stash + in transit - owed'}])+
+    `<div class="tabhead">Inventory position</div>`+chart([{data:t.posH,color:'#5C55AE',label:'Stash + on order - owed'}])+
     `<div class="tabhead">Cumulative orders</div>`+chart([{data:sum(t.inH),color:'#222',label:'Orders received'},{data:sum(t.orders),color:'#E0332F',label:'Orders placed'}]);
   }
   if(tab==='Scores')h=boardHTML()+`<div class="tabhead">Bot teams at week ${T.cost.length}</div><div class="tablewrap"><table><thead><tr><th>Rank</th><th>Team</th><th>Team Cost</th></tr></thead><tbody>${ranks().map((r,i)=>`<tr class="${r.you?'you':''}"><td>${i+1}</td><td>${r.name}</td><td>${money(r.cost)}</td></tr>`).join('')}</tbody></table></div>`;
+  if(tab==='My Games')h=historyCache||'<div class="tabhead">My Games</div><p class="note" style="padding-top:10px">Loading your games.</p>';
   if(tab==='Debrief'){
     const dem=T.demand.slice(4),sdD=sd(dem);
     const rows=[0,1,2,3].map(i=>{const x=T.t[i],o=x.orders.slice(4);return `<tr class="${i===me?'you':''}"><td>${TIERS[i].role}</td><td>${Math.max(...o)}</td><td>${(sd(o)/(sdD||1)).toFixed(1)}x</td><td>${Math.round(kpi(x).fill*100)}%</td><td>${money(x.costH.reduce((a,b)=>a+b,0))}</td></tr>`}).join('');
     const peak=Math.max(...T.t[3].orders.slice(4)),place=ranks().findIndex(r=>r.you)+1;
     h=`<div class="tabhead">What actually happened</div>`+chart([{data:T.demand,color:'#222',label:'Stoners'},{data:T.t[0].orders,color:'#2F8A46',label:'Dealer'},{data:T.t[1].orders,color:'#5C55AE',label:'Wholesaler'},{data:T.t[2].orders,color:'#EDB021',label:'Distributor'},{data:T.t[3].orders,color:'#E0332F',label:'Grower'}])+`<div class="tabhead">Net stock by tier</div>`+chart([0,1,2,3].map(i=>({data:T.t[i].invH.map((v,w)=>v-T.t[i].backH[w]),color:['#2F8A46','#5C55AE','#EDB021','#E0332F'][i],label:TIERS[i].role})))+
-    `<div class="tablewrap"><table><thead><tr><th>Tier</th><th>Peak order</th><th>Bullwhip</th><th>Fill rate</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Team420 placed ${place} of ${BOTS.length+1}. Customers never wanted more than ${Math.max(...T.demand)} bags in a week, and the grower still planted ${peak}. Police took ${T.lost} bags and mould, couriers and skimming took ${T.shrink} more, but most of the pain came from lead times and nobody sharing information. Bullwhip is order variability divided by customer demand variability.</p>`;
+    `<div class="tablewrap"><table><thead><tr><th>Tier</th><th>Peak order</th><th>Bullwhip</th><th>Fill rate</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table></div><p class="note">Team420 placed ${place} of ${BOTS.length+1}. Customers never wanted more than ${Math.max(...T.demand)} bags in a week, and the grower still planted ${peak}. Police took ${T.lost} bags and mould, couriers and skimming took ${T.shrink} more, but most of the pain came from lead times and nobody sharing information. Bullwhip is order variability divided by customer demand variability.</p>`+(lastReview?`<div class="tabhead">Your decision review</div>${reviewHTML(lastReview)}`:'');
   }
   $('tabbody').innerHTML=h;
 }
 function render(){renderBoard();renderResults();renderTab();$('statusbar').textContent=done?'Game over. Lawyer on line one.':isLocked()?'Your hands are tied this week':teamMode&&submitted?'Order in. Waiting for your team.':'Place your order'}
 function finishGame(){
-  done=true;busy=false;tab='Debrief';report();render();
+  done=true;busy=false;tab='Debrief';saveReview();report();render();
   const place=ranks().findIndex(r=>r.you)+1,who=teamInfo?.name||'Team420';
   queue.push({type:'done',tier:me,title:`${who} finished ${place} of ${BOTS.length+1}`,body:`Team cost: $${money(T.cost.at(-1))}. Police took ${T.lost} bags and shrinkage took ${T.shrink}. Check the debrief for the bullwhip damage.`});
   showNext();
@@ -684,7 +773,7 @@ function submit(){
   if(busy||done)return;
   const inp=$('orderQty');let v=parseInt(inp?.value,10);v=Number.isFinite(v)?Math.min(999,Math.max(0,v)):0;
   busy=true;
-  closeWeek(T,{[me]:v},MATE);
+  played[week]={[me]:v};closeWeek(T,{[me]:v},MATE);
   if(week===LAST)return finishGame();
   report();
   const steps=['Shipping bags downstream','Reading new orders','Receiving shipment into inventory'];
@@ -695,7 +784,7 @@ function submit(){
   go(0);
 }
 $('board').addEventListener('submit',e=>{e.preventDefault();submit()});
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab()}});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab();if(tab==='My Games')historyHTML().then(h=>{historyCache=h;if(tab==='My Games')renderTab()})}});
 $('comic').addEventListener('click',e=>{if(e.target.id==='dismiss'){showNext();if($('comic').hidden&&!done)$('orderQty')?.focus()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>{newGame();fetchBoard()});
@@ -711,10 +800,10 @@ $('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act
   if(a==='close'||a==='open'){await sb('/rest/v1/rpc/set_game_status',{method:'POST',body:JSON.stringify({p_code:c,p_status:a==='close'?'closed':'open'})});return renderDash()}
   if(a==='remove'){await sb('/rest/v1/rpc/remove_score',{method:'POST',body:JSON.stringify({p_code:c,p_player:b.dataset.player})});renderDash()}});
 $('mcDog').innerHTML=doggy();
-$('beat').addEventListener('click',async e=>{initAudio();await ac.resume();soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundOn);bus.gain.value=soundOn?.55:0;if(soundOn)nextT=ac.currentTime+.05;else clip.pause()});
+$('beat').addEventListener('click',async e=>{initAudio();await ac.resume();soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundOn);bus.gain.value=soundOn?.55:0;if(soundOn){nextT=ac.currentTime+.05;music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false})}else{clip.pause();music.pause();musicOn=false}});
 setInterval(()=>{if(ac)pump()},40);
 $('role').addEventListener('change',e=>{me=+e.target.value;newGame()});
-$('player').addEventListener('change',e=>{myName=cleanName(e.target.value)||myName;e.target.value=myName;store('eweed_name',myName);$('teamName').textContent=myName;report()});
+$('player').addEventListener('change',e=>{myName=cleanName(e.target.value)||myName;e.target.value=myName;store('mj_name',myName);$('teamName').textContent=myName;report()});
 $('copyLink').addEventListener('click',async e=>{const b=e.currentTarget,url=inviteURL(roomCode);try{await navigator.clipboard.writeText(url);b.textContent='Copied'}catch{b.textContent=url}setTimeout(()=>b.textContent='Copy invite link',2500)});
 setInterval(()=>{
   if(teamMode){
@@ -739,8 +828,8 @@ const inviteURL=c=>location.origin+location.pathname+'?room='+c;
 let session=null,profile=null,roomOk=false,roomClosed=false,needAccount=false;
 function setSession(v){
   session=v;
-  if(v){v.expires_at=v.expires_at||Math.floor(Date.now()/1000)+(v.expires_in||3600);store('eweed_session',JSON.stringify(v))}
-  else try{localStorage.removeItem('eweed_session')}catch{}
+  if(v){v.expires_at=v.expires_at||Math.floor(Date.now()/1000)+(v.expires_in||3600);store('mj_session',JSON.stringify(v))}
+  else try{localStorage.removeItem('mj_session')}catch{}
 }
 async function authFetch(path,body,token){
   const r=await fetch(SB+'/auth/v1/'+path,{method:'POST',signal:AbortSignal.timeout(9000),headers:{apikey:KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body||{})});
@@ -801,7 +890,7 @@ async function joinTeam(){
   try{
     const r=await sb('/rest/v1/rpc/join_team',{method:'POST',body:JSON.stringify({p_room:roomCode,p_name:myName,p_token:myToken,p_role:+$('role').value})});
     if(r.error)return renderLobby(r.error);
-    teamId=r.team;me=r.role;$('role').value=r.role;$('role').disabled=true;store('eweed_team_'+roomCode,teamId);
+    teamId=r.team;me=r.role;$('role').value=r.role;$('role').disabled=true;store('mj_team_'+roomCode,teamId);
     $('roleTitle').textContent=TIERS[me].role;connectLive();await sync();
   }catch(x){renderLobby('Could not join. Try again.')}
 }
@@ -833,6 +922,7 @@ function replayTo(j){
   const stop=j.status==='done'?LAST+1:j.week;
   T=makeTeam();queue=[];
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
+  played=ords;
   for(let w=5;w<stop;w++){openWeek(T,w,EV);closeWeek(T,ords[w]||{},MATE)}
   if(j.status==='done'){week=LAST;submitted=true;return finishGame()}
   week=j.week;openWeek(T,week,EV);submitted=ords[week]?.[me]!=null;logRows.length=Math.min(logRows.length,40);startWeek();report();
@@ -880,7 +970,7 @@ function showAuth(mode='login'){
   $(reg?'aName':'aEmail').focus();
 }
 const money2=v=>'$'+money(+v);
-function roomSummary(r){return `${({local:'Local info',pos:'Shared sales',full:'Full visibility'})[r.visibility]}, ${r.lead_time} wk lead time, ${r.heat==='none'?'no police':r.heat+' police'}, ${r.demand} demand, ${r.weeks} weeks, ${r.order_secs}s orders`}
+function roomSummary(r){return `${({local:'Local info',pos:'Shared sales',full:'Full visibility'})[r.visibility]}, ${r.lead_time} wk lead time, ${r.heat==='none'?'no police':r.heat+' police'}, ${({spike:'surprise spike',step:'classic step',noisy:'volatile'})[r.demand]} demand, ${r.weeks} weeks, ${r.order_secs}s orders`}
 async function renderDash(){
   const d=$('dash');d.innerHTML='<div class="dashcard"><h2>Loading</h2></div>';
   try{
@@ -894,12 +984,12 @@ async function renderDash(){
         <label for="gVis">Information<select id="gVis"><option value="local">Local only</option><option value="pos">Shared sales data</option><option value="full">Full visibility</option></select></label>
         <label for="gLead">Lead time<select id="gLead"><option value="2">2 weeks</option><option value="1">1 week</option></select></label>
         <label for="gHeat">Police heat<select id="gHeat"><option value="none">None</option><option value="chill">Chill</option><option value="spicy">Spicy</option><option value="narcos">Full Narcos</option></select></label>
-        <label for="gDemand">Demand<select id="gDemand"><option value="spike">4/20 spike</option><option value="step">Classic step</option><option value="noisy">Volatile</option></select></label>
+        <label for="gDemand">Demand<select id="gDemand"><option value="spike">Surprise spikes</option><option value="step">Classic step</option><option value="noisy">Volatile</option></select></label>
         <label for="gWeeks">Weeks<select id="gWeeks"><option>42</option><option>36</option><option>24</option></select></label>
         <label for="gSecs">Seconds per order<input id="gSecs" type="number" min="10" max="120" value="20"></label>
         <label for="gHold">Holding cost per bag<input id="gHold" type="number" min="0" max="10" step="0.1" value="0.5"></label>
         <label for="gBack">Backlog cost per bag<input id="gBack" type="number" min="0" max="10" step="0.1" value="1"></label>
-        <label for="gBots">Bot teammates<select id="gBots"><option value="mixed">Average</option><option value="smart">Disciplined</option><option value="panic">Panicky</option></select></label>
+        <label for="gBots">Bot teammates<select id="gBots"><option value="mixed">Average</option><option value="smart">Disciplined expert</option><option value="panic">Panicky rookie</option></select></label>
         <label for="gStyle">How people play<select id="gStyle"><option value="team">Live teams of 4</option><option value="solo">Solo with bots</option></select></label>
         <label for="gMax">Maximum teams<input id="gMax" type="number" min="1" max="49" value="40"></label>
         <label for="gReq">Who can score<select id="gReq"><option value="0">Anyone with the code</option><option value="1">Registered players only</option></select></label>
@@ -930,7 +1020,7 @@ function gameCard(r,list,teams=[]){
 function exportCSV(code){
   const rows=JSON.parse($('dash').dataset.csv||'[]').filter(x=>x.room_code===code),q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv=[['player','role','team_cost','fill_rate','bullwhip','peak_order','holding','backlog','penalties','bags_lost','week','finished'].join(',')].concat(rows.map(x=>[x.player,TIERS[x.role]?.role,x.team_cost,x.metrics?.fill,x.metrics?.bullwhip,x.metrics?.peak,x.metrics?.hold,x.metrics?.back,x.metrics?.fines,x.bags_lost,x.week,x.finished].map(q).join(','))).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`eweed-${code}.csv`;a.click();URL.revokeObjectURL(a.href);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`mary-jane-${code}.csv`;a.click();URL.revokeObjectURL(a.href);
 }
 function boardHTML(){
   const head=`<div class="tabhead">Room ${esc(roomCode)} leaderboard</div>`;
@@ -939,11 +1029,12 @@ function boardHTML(){
   return head+`<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Role</th><th>Team Cost</th><th>Week</th></tr></thead><tbody>${board.map((r,i)=>`<tr class="${r.player===(teamInfo?.name||myName)?'you':''}"><td>${i+1}</td><td>${esc(r.player)}</td><td>${teamMode?'Team':esc(TIERS[r.role]?.role??'')}</td><td>${money(+r.team_cost)}</td><td>${r.finished?'Done':r.week}</td></tr>`).join('')}</tbody></table></div>`;
 }
 async function boot(){
+  for(const k of ['name','token','session']){const old=load('e'+'weed_'+k);if(old&&!load('mj_'+k))store('mj_'+k,old)}
   roomCode=(new URLSearchParams(location.search).get('room')||'KUSH').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'KUSH';
-  myName=load('eweed_name')||`Stoner ${100+Math.floor(Math.random()*900)}`;store('eweed_name',myName);
-  myToken=load('eweed_token')||crypto.randomUUID();store('eweed_token',myToken);
+  myName=load('mj_name')||`Stoner ${100+Math.floor(Math.random()*900)}`;store('mj_name',myName);
+  myToken=load('mj_token')||crypto.randomUUID();store('mj_token',myToken);
   $('player').value=myName;$('teamName').textContent=myName;
-  try{const v=JSON.parse(load('eweed_session')||'null');if(v?.refresh_token)session=v}catch{}
+  try{const v=JSON.parse(load('mj_session')||'null');if(v?.refresh_token)session=v}catch{}
   if(session)await loadProfile();
   let missing=false;
   try{
@@ -955,12 +1046,12 @@ async function boot(){
   }catch{
     roomSeed=Math.floor(Math.random()*1e9);$('roomState').textContent='Scoreboard offline, playing solo';
   }
-  $('roomCode').textContent=roomCode;$('comp').textContent='game420'+roomCode.toLowerCase();
+  $('roomCode').textContent=roomCode;$('comp').textContent='mj-'+roomCode.toLowerCase();
   newGame();await fetchBoard();if(missing)$('roomState').textContent='Code not found. You are in KUSH.';
   if(teamMode){
     ['restart','pause'].forEach(id=>{$(id).hidden=true});$('mode').closest('label').hidden=true;
     $('lobby').addEventListener('click',e=>{if(e.target.id==='joinTeam')joinTeam();if(e.target.id==='startTeam')sb('/rest/v1/rpc/start_team',{method:'POST',body:JSON.stringify({p_team:teamId,p_token:myToken})}).then(sync)});
-    if(load('eweed_team_'+roomCode))await joinTeam();else renderLobby();
+    if(load('mj_team_'+roomCode))await joinTeam();else renderLobby();
   }
   setInterval(()=>{if(!document.hidden)fetchBoard()},teamMode?30000:12000);
 }
