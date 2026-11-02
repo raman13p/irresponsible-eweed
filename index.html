@@ -343,7 +343,7 @@ const TIERS=[
  {name:'Big Mule',role:'Distributor',up:'Uncle Bud'},
  {name:'Uncle Bud',role:'Grower',up:null}];
 const LINKS=["Aunty's van to Lil' Dime","Big Mule's van to Aunty","Uncle Bud's tractor to Big Mule","Uncle Bud's greenhouse"];
-const HEAT={none:0,chill:.18,spicy:.36,narcos:.55};
+const HEAT={none:0,chill:.06,spicy:.36,narcos:.55};
 let LAST=42,HOLD=.5,BACK=1,WEEK_SECS=20,LEAD=2,DEM=[];
 const BAIL=40,HOSPITAL=80,START_ORDERS={0:4,1:4,2:4,3:4};
 const PRESETS={
@@ -351,6 +351,7 @@ const PRESETS={
  basic2:{group:'Basic simulations',label:'Game 2: Full Information',note:'Classic beer game. Everyone sees everything.',heat:'none',demand:'step',visibility:'full',weeks:36},
  basic3:{group:'Basic simulations',label:'Game 3: Shared Sales Data',note:'Classic beer game. Everyone sees customer demand.',heat:'none',demand:'step',visibility:'pos',weeks:36},
  basic4:{group:'Basic simulations',label:'Game 4: Short Lead Time',note:'Classic beer game with 1-week delays.',heat:'none',demand:'step',lead:1,weeks:36},
+ light:{label:'Light Disruptions',note:'Only a few small bumps. Good for learning.',heat:'chill'},
  narco:{label:'Narco Classic',note:'Local information, police and chaos on.',heat:'spicy'},
  full:{label:'Full Visibility',note:'Everyone sees all stock, orders and sales.',visibility:'full'},
  pos:{label:'Shared Sales Data',note:'Everyone sees real customer demand.',visibility:'pos'},
@@ -417,8 +418,8 @@ function scene(n){
   if(n.type==='fbi')return `<div class="scene police"><div class="big" style="color:var(--cop)">FBI!</div>${a('sad')}<div class="bars"></div><div class="crate">${crate('0','EMPTY')}</div></div>`;
   if(n.type==='seize')return `<div class="scene police"><div class="big">WEE-OO!</div><div class="crate">${crate(n.qty)}</div><div class="tape">SEIZED</div>${car}</div>`;
   if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
-  if(n.type==='guest')return `<div class="scene party guestscene"><div class="big" style="color:var(--gold)">${n.big}</div><img class="guest" src="${n.img}" alt="Special guest"><div class="dogcameo">${doggy()}</div></div>`;
   if(n.type==='done')return `<div class="scene done">${burst()}<img class="guest" src="assets/guest.jpg" alt="Special guest"><div class="big" style="color:var(--kush)">WEEK 42!</div><div class="dogcameo">${doggy()}</div></div>`;
+  if(n.img)return `<div class="scene party guestscene"><div class="big" style="color:var(--gold)">${n.big}</div><img class="guest" src="${n.img}" alt="Special guest"><div class="dogcameo">${doggy()}</div></div>`;
   const leaves=[6,22,40,58,76,90].map((l,i)=>`<svg class="leafy" style="left:${l}%;animation-delay:-${i*.5}s" viewBox="-50 -52 100 100" aria-hidden="true">${blades}</svg>`).join('');
   return `<div class="scene party">${leaves}<div class="big" style="color:var(--kush)">${n.big}</div><img class="guest" src="assets/guest.jpg" alt="Special guest for 4/20"><div class="dogcameo">${doggy()}</div></div>`;
 }
@@ -450,14 +451,13 @@ function makeEvents(seed,heat){
     skim:()=>({type:'skim',link:Math.floor(r()*3)}),
     power:()=>({type:'power'}),
     fbi:()=>({type:'fbi',tier:tier(),weeks:pick([2,3])})};
-  const bag=['seize','seize','raid','arrest','shot','drone','snitch','dry','washout','checkpoint','mould','midbatch','cashstuck','rival','exams','ghost','skim','power','mites','roommate','festival','lucky','fbi'].concat(heat==='narcos'?['fbi']:[]);
+  const mild=['seize','washout','checkpoint','mould','skim','mites','roommate','festival','lucky'];
+  const bag=heat==='chill'?mild:['seize','seize','raid','arrest','shot','drone','snitch','dry','washout','checkpoint','mould','midbatch','cashstuck','rival','exams','ghost','skim','power','mites','roommate','festival','lucky','fbi'].concat(heat==='narcos'?['fbi']:[]);
   for(let w=6;w<=LAST;w++){ev[w]=[];if(r()<HEAT[heat])ev[w].push(make[pick(bag)]())}
   const addSpikes=()=>SPIKES.forEach(x=>{(ev[x.w]=ev[x.w]||[]).push({type:'fourtwenty',name:x.name,big:x.big})});
   if(heat==='none'){addSpikes();return ev}
   if(cfg.fbi)for(let w=9;w<=LAST-2;w+=6)ev[w].push(make.fbi());
-  ev[7]=[make.seize()];
-  ev[10]=[make.washout()];
-  if(heat!=='chill'){ev[13]=[make.arrest()];ev[17]=[make.shot()]}
+  if(heat!=='chill'){ev[7]=[make.seize()];ev[10]=[make.washout()];ev[13]=[make.arrest()];ev[17]=[make.shot()]}
   addSpikes();
   return ev;
 }
@@ -629,7 +629,7 @@ function newGame(){
   EVH=teamMode?Object.fromEntries(Object.keys(HEAT).map(h=>[h,makeEvents(roomSeed,h)])):{};
   botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,{},p)}return{name,cost:B.cost}});
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
-  played={};lastReview=null;week=5;done=false;lastMoment=0;nextSurprise=7;cleanRun=0;paused=false;busy=false;queue=[];logRows=[];tab='Order';
+  played={};lastReview=null;week=5;done=false;paused=false;busy=false;queue=[];logRows=[];tab='Order';
   $('pause').textContent='Pause';$('comic').hidden=true;
   $('roleTitle').textContent=TIERS[me].role;
   say('Scanner quiet. Too quiet.');
@@ -637,12 +637,12 @@ function newGame(){
 }
 let replaying=false;
 function momentChecks(){
-  const t=T.t[me],rush=queue.find(n=>n.type==='fourtwenty');
-  cleanRun=t.back===0?cleanRun+1:0;
-  if(rush)rush.song=SNOOP;
-  else if(T.news.some(n=>n.type==='lucky'&&n.tier===me))guestPopup('assets/guest.jpg','FOUND BAGS!','You found extra stock','Nice find. Keep it moving.',SNOOP);
-  else if(cleanRun===6)guestPopup('assets/guest.jpg','SIX CLEAN WEEKS!','Six weeks with no backlog','That is how it is done.',SNOOP);
-  else surprise();
+  /* songs and artists only appear with surprise demand: Snoop Dogg or a random artist */
+  const rush=queue.find(n=>n.type==='fourtwenty');
+  if(!rush)return;
+  if(Math.random()<.5){rush.song=SNOOP;return}
+  const img=pick1(PARTY.filter(x=>x!==lastCameo));lastCameo=img;rush.img=img;
+  rush.song=pick1(TRACKS.filter(x=>x!==lastTrack));lastTrack=rush.song;
 }
 function startWeek(){
   remain=WEEK_SECS;busy=false;
@@ -654,8 +654,8 @@ function startWeek(){
   render();mcSay();if(!replaying)momentChecks();showNext();
   if(teamMode&&isLocked()&&!submitted)submitTeam();
 }
-const CAPS={guest:['supply chain royalty','the lead time is over','nobody ordered this, but here we are'],fbi:['the whole stash, gone','federal problems','safety stock has left the building'],seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
-const LINES={guest:'Special guest, baby. Show some respect.',fbi:'The feds took everything. Whole tier down, baby.',seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
+const CAPS={fbi:['the whole stash, gone','federal problems','safety stock has left the building'],seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
+const LINES={fbi:'The feds took everything. Whole tier down, baby.',seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
 const QUIET=['Order what you need, not what you fear.','Lead time is two weeks of pure suspense.','Remember the bags you already ordered.','Stay smooth. The bullwhip loves panic.','Backlog costs double. Stash costs half. Think on that.'];
 function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week%QUIET.length]}
 
@@ -694,31 +694,19 @@ function pump(){
   if(!soundOn||musicOn||clipOn)return;
   while(nextT<ac.currentTime+.14){tick(nextT,step++);nextT+=SIXTEENTH}
 }
-let lastMoment=0,cleanRun=0,clipStop=0;
+let clipStop=0;
 let clipOn=false,clipReady=false;
 const SNOOP='assets/moment-clip.mp3',TRACKS=['assets/tracks/write-this-down.mp3','assets/tracks/write-this-down-remix.mp3','assets/tracks/still-dre.mp3','assets/tracks/first-main-road.m4a'];
 const CAMEOS=['fifty','fifty2','tupac','duo','icecube','wiz'].map(x=>`assets/cameos/${x}.jpg`);
 const PARTY=[...CAMEOS,'assets/cameos/diddy.jpg'];
-const NO_SHOT=['assets/tracks/still-dre.mp3','assets/tracks/first-main-road.m4a'];
+
 const pick1=a=>a[Math.floor(Math.random()*a.length)];
-let nextSurprise=7,lastTrack='',lastCameo='',playId=0;
+let lastTrack='',lastCameo='',playId=0;
 function playTrack(src,ms){
   if(!soundOn)return;
   clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;clip.volume=.9;
   if(!clip.src.endsWith(src))clip.src=src;
   const id=++playId;clip.currentTime=0;clip.play().catch(()=>{if(id===playId)endClip(false)});clipStop=setTimeout(()=>endClip(),ms);
-}
-function guestPopup(img,big,title,body,song){queue.push({type:'guest',img,big,title,body,song})}
-function surprise(){
-  /* a photo and song are due every 3 to 5 weeks, on the first week that is not a crime moment. Crime popups sometimes get a song alone */
-  const n=T.news.find(x=>['free','arrest','shot','fbi'].includes(x.type)),crime=n&&n.type!=='free';
-  const song=pool=>{const src=pick1(pool.filter(x=>x!==lastTrack));lastTrack=src;return src};
-  if(crime){const q=queue.find(x=>['arrest','shot','fbi'].includes(x.type));if(q&&Math.random()<.3)q.song=song(q.type==='shot'?NO_SHOT:TRACKS);return}
-  if(week<nextSurprise)return;
-  nextSurprise=week+3+Math.floor(Math.random()*3);
-  if(n?.jail)return guestPopup(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'STRAIGHT OUTTA JAIL!',`${TIERS[n.tier].name} is back on the street`,'Business reopens next week. Watch the stock that piled up.',song(TRACKS));
-  const img=pick1(PARTY.filter(x=>x!==lastCameo));lastCameo=img;
-  guestPopup(img,'SPECIAL GUEST!',pick1(['A special guest dropped by','Look who is in the supply chain','Guest appearance this week']),pick1(['Keep it moving.','Stay smooth out there.','Good week. Enjoy it.']),song(TRACKS));
 }
 function stopMoment(){endClip()}
 function endClip(hide=true){
@@ -1178,7 +1166,7 @@ function settingsFields(r={}){
    <details><summary>More settings</summary><div class="more">
    ${sel('visibility','Information',[['local','Each player sees only their own'],['pos','Everyone sees customer demand'],['full','Everyone sees everything']])}
    ${sel('lead_time','Lead time',[[2,'2 weeks'],[1,'1 week']])}
-   ${sel('heat','Police and chaos',[['none','None'],['chill','Chill'],['spicy','Spicy'],['narcos','Full Narcos']])}
+   ${sel('heat','Police and chaos',[['none','None'],['chill','Light'],['spicy','Spicy'],['narcos','Full Narcos']])}
    ${sel('demand','Customer demand',[['spike','Surprise spikes'],['step','Classic step'],['noisy','Volatile']])}
    ${sel('weeks','Weeks',[[42,'42'],[36,'36'],[24,'24']])}
    ${num('order_secs','Seconds per order',10,120)}${num('hold_cost','Holding cost per bag',0,10,.1)}${num('back_cost','Backlog cost per bag',0,10,.1)}
@@ -1242,7 +1230,7 @@ async function renderControl(full){
         <div class="ctl"><label>Seconds per order<input id="ctlSecs" type="number" min="10" max="120" value="${r.order_secs}"></label>
         <label>Holding cost per bag<input data-live="hold_cost" type="number" min="0" max="10" step="0.1" value="${r.hold_cost}"></label>
         <label>Backlog cost per bag<input data-live="back_cost" type="number" min="0" max="10" step="0.1" value="${r.back_cost}"></label>
-        ${sel('heat','Police and chaos',[['none','None'],['chill','Chill'],['spicy','Spicy'],['narcos','Full Narcos']])}
+        ${sel('heat','Police and chaos',[['none','None'],['chill','Light'],['spicy','Spicy'],['narcos','Full Narcos']])}
         ${sel('visibility','Information',[['local','Each player sees only their own'],['pos','Everyone sees customer demand'],['full','Everyone sees everything']])}
         ${sel('bots','Bots',[['mixed','Average'],['smart','Disciplined expert'],['panic','Panicky rookie']])}</div></div>`:'<div class="dashcard"><p style="margin:0">Live controls work in live team games. Solo games keep the settings they started with.</p></div>'}
       <div id="ctlStats"></div>`;
