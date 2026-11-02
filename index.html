@@ -217,6 +217,9 @@ tr.you td{background:#F7EDB9;font-weight:800}
 .loopbadge{position:absolute;top:8px;right:8px;z-index:6;background:#000;color:#fff;font-size:11px;font-weight:800;padding:3px 7px;border-radius:9px}
 .scene .guest{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;z-index:1;max-width:100%}
 .leafy{z-index:3}
+.scene.guestscene{height:300px;background:#14102c}
+.scene.guestscene .guest{object-fit:contain;object-position:50% 100%}
+.scene.guestscene .big{font-size:40px}
 .scene .dogcameo{position:absolute;right:10px;bottom:0;width:104px;height:104px;z-index:5}
 .guestcard{margin:0;flex:none;width:clamp(130px,17vw,190px);order:2;text-align:center;transform:rotate(3deg);background:#fff;padding:4px 4px 2px;box-shadow:2px 2px 0 #0003}
 .guestcard img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:60% 20%}
@@ -414,7 +417,7 @@ function scene(n){
   if(n.type==='fbi')return `<div class="scene police"><div class="big" style="color:var(--cop)">FBI!</div>${a('sad')}<div class="bars"></div><div class="crate">${crate('0','EMPTY')}</div></div>`;
   if(n.type==='seize')return `<div class="scene police"><div class="big">WEE-OO!</div><div class="crate">${crate(n.qty)}</div><div class="tape">SEIZED</div>${car}</div>`;
   if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
-  if(n.type==='guest')return `<div class="scene party"><div class="big" style="color:var(--kush)">${n.big}</div><img class="guest" src="${n.img}" alt="Special guest"><div class="dogcameo">${doggy()}</div></div>`;
+  if(n.type==='guest')return `<div class="scene party guestscene"><div class="big" style="color:var(--gold)">${n.big}</div><img class="guest" src="${n.img}" alt="Special guest"><div class="dogcameo">${doggy()}</div></div>`;
   if(n.type==='done')return `<div class="scene done">${burst()}<img class="guest" src="assets/guest.jpg" alt="Special guest"><div class="big" style="color:var(--kush)">WEEK 42!</div><div class="dogcameo">${doggy()}</div></div>`;
   const leaves=[6,22,40,58,76,90].map((l,i)=>`<svg class="leafy" style="left:${l}%;animation-delay:-${i*.5}s" viewBox="-50 -52 100 100" aria-hidden="true">${blades}</svg>`).join('');
   return `<div class="scene party">${leaves}<div class="big" style="color:var(--kush)">${n.big}</div><img class="guest" src="assets/guest.jpg" alt="Special guest for 4/20"><div class="dogcameo">${doggy()}</div></div>`;
