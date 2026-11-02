@@ -28,7 +28,7 @@ h1{margin:0;min-width:0;font:400 clamp(30px,4.6vw,46px)/1 var(--display);letter-
 h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .controls label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);display:flex;align-items:center;gap:5px}
-.controls select{padding:5px 6px;background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.controls select{max-width:220px;padding:5px 6px;background:var(--paper);color:var(--ink);border:1px solid var(--line)}
 .btn{background:var(--band);color:#fff;border:0;padding:6px 12px;font-weight:700}
 .btn.alt{background:var(--paper);color:var(--band);box-shadow:inset 0 0 0 1px var(--band)}
 .roombar{background:var(--kush-soft);padding:7px 10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13.5px}
@@ -69,6 +69,12 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .ctlrow{display:flex;flex-wrap:wrap;gap:8px}
 .btn.danger{background:var(--siren)}
 .pausebanner{background:#FBF19D;padding:8px 12px;font-weight:800;text-align:center}
+.hint{flex-basis:100%;background:#ffffff22;padding:5px 8px;font-size:13px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.hint b{color:var(--gold)}
+.hintx{background:none;border:0;color:inherit;text-decoration:underline;font-size:12px;margin-left:auto;padding:0}
+.howto{background:var(--paper);padding:5px 10px;font-size:13.5px}
+.howto summary{cursor:pointer;font-weight:700}
+.howto ol{margin:6px 0;padding-left:20px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;padding:8px}
 .kpi{background:var(--paper);padding:7px 9px}
 .kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
@@ -289,12 +295,13 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
   <section id="dash" hidden aria-label="Dashboard"></section>
 
   <div class="game" id="gameView">
-    <div class="left">
+    <div class="left" id="app-hints">
       <section id="lobby" class="dashcard" hidden aria-label="Team lobby"></section>
       <div class="pausebanner" id="pausedNote" hidden>Game paused by the host</div>
       <div id="board"></div>
       <div id="statusbar" role="status">Place your order</div>
       <section class="mc" aria-label="Doggy Kush, your host"><div class="mcdog" id="mcDog"></div><p class="mcline"><b>Doggy Kush</b><span id="mcLine">Welcome to the supply chain, baby. Keep it moving.</span></p></section>
+      <details class="howto"><summary>How to play</summary><ol><li>Each week, enter how many bags to order from the tier above.</li><li>Bags arrive after a delay, so count what is already on the way.</li><li>Stock costs money to hold, and owing bags costs double by default.</li><li>Watch for rushes and raids, but do not overreact.</li><li>Lowest team cost wins. Check Analytics and My Games to improve.</li></ol><button type="button" class="hintx" data-hints="on">Show hints</button></details>
       <section class="scanner" aria-label="Police scanner">
         <h2>Police scanner</h2>
         <ul id="log" aria-live="polite"></ul>
@@ -348,7 +355,8 @@ const PRESETS={
  clean:{label:'Clean Classic',note:'The original game: no events, one demand step.',heat:'none',demand:'step'},
  volatile:{label:'Volatile Demand',note:'Customer demand moves every week.',demand:'noisy'},
  short:{label:'Short Game',note:'24 weeks.',weeks:24},
- narcos:{label:'Full Narcos',note:'Maximum chaos.',heat:'narcos'}};
+ narcos:{label:'Full Narcos',note:'Maximum chaos.',heat:'narcos'},
+ fbi:{label:'FBI Crackdown',note:'The FBI keeps finding stashes.',heat:'spicy',fbi:true}};
 const BASE={visibility:'local',lead:2,heat:'spicy',demand:'spike',weeks:42,secs:20,hold:.5,back:1,bots:'mixed'};
 const MATES={mixed:{theta:.25,alpha:.3,beta:.4,S:12,track:true},smart:{theta:.15,alpha:.2,beta:.5,S:10,track:true},panic:{theta:.7,alpha:.7,beta:.03,S:18}};
 const OCCASIONS=[['Halloween week','TRICK OR TREAT!'],['New Year','HAPPY NEW YEAR!'],['Diwali','HAPPY DIWALI!'],['Holi','HAPPY HOLI!'],['Fest week','FEST WEEK!'],['Exam results','RESULTS ARE OUT!'],['Placement week','PLACEMENTS!'],['A long weekend','LONG WEEKEND!'],['4/20','HAPPY 4/20!'],['A viral reel','GONE VIRAL!']];
@@ -403,6 +411,7 @@ function scene(n){
   if(n.type==='shot')return `<div class="scene bang">${burst()}<div class="big">BANG!</div>${a('x')}</div>`;
   if(n.type==='arrest')return `<div class="scene police"><div class="big">BUSTED!</div>${a('sad')}<div class="bars"></div></div>`;
   if(n.type==='raid')return `<div class="scene police"><div class="big">OPEN UP!</div>${a('sad')}${cop}<div class="crate">${crate('?','EVIDENCE')}</div></div>`;
+  if(n.type==='fbi')return `<div class="scene police"><div class="big" style="color:var(--cop)">FBI!</div>${a('sad')}<div class="bars"></div><div class="crate">${crate('0','EMPTY')}</div></div>`;
   if(n.type==='seize')return `<div class="scene police"><div class="big">WEE-OO!</div><div class="crate">${crate(n.qty)}</div><div class="tape">SEIZED</div>${car}</div>`;
   if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
   if(n.type==='done')return `<div class="scene done">${burst()}<img class="guest" src="assets/guest.jpg" alt="Special guest"><div class="big" style="color:var(--kush)">WEEK 42!</div><div class="dogcameo">${doggy()}</div></div>`;
@@ -435,11 +444,13 @@ function makeEvents(seed,heat){
     exams:()=>({type:'exams'}),
     ghost:()=>({type:'ghost',link:Math.floor(r()*3)}),
     skim:()=>({type:'skim',link:Math.floor(r()*3)}),
-    power:()=>({type:'power'})};
-  const bag=['seize','seize','raid','arrest','shot','drone','snitch','dry','washout','checkpoint','mould','midbatch','cashstuck','rival','exams','ghost','skim','power','mites','roommate','festival','lucky'];
+    power:()=>({type:'power'}),
+    fbi:()=>({type:'fbi',tier:tier(),weeks:pick([2,3])})};
+  const bag=['seize','seize','raid','arrest','shot','drone','snitch','dry','washout','checkpoint','mould','midbatch','cashstuck','rival','exams','ghost','skim','power','mites','roommate','festival','lucky','fbi'].concat(heat==='narcos'?['fbi']:[]);
   for(let w=6;w<=LAST;w++){ev[w]=[];if(r()<HEAT[heat])ev[w].push(make[pick(bag)]())}
   const addSpikes=()=>SPIKES.forEach(x=>{(ev[x.w]=ev[x.w]||[]).push({type:'fourtwenty',name:x.name,big:x.big})});
   if(heat==='none'){addSpikes();return ev}
+  if(cfg.fbi)for(let w=9;w<=LAST-2;w+=6)ev[w].push(make.fbi());
   ev[7]=[make.seize()];
   ev[10]=[make.washout()];
   if(heat!=='chill'){ev[13]=[make.arrest()];ev[17]=[make.shot()]}
@@ -448,7 +459,7 @@ function makeEvents(seed,heat){
 }
 function baseDemand(w){return DEM[w]}
 function makeTeam(){return{week:0,demand:[],cost:[],lost:0,shrink:0,dem:[],news:[],seized:{},t:[0,1,2,3].map(()=>({inv:12,back:0,ordPipe:Array(LEAD).fill(4),shipPipe:Array(LEAD).fill(4),forecast:4,incoming:4,jail:0,hosp:0,rookie:0,fine:0,hold:0,broke:0,holdC:0,backC:0,fineC:0,posH:[],orders:[],inH:[],shipIn:[],shipOut:[],invH:[],backH:[],costH:[]}))}}
-let CHANGES=[],EVH={},liveHeat='spicy';
+let CHANGES=[],EVH={},EXTRA={},liveHeat='spicy';
 const NICE={none:'none',chill:'chill',spicy:'spicy',narcos:'Full Narcos',local:'local only',pos:'shared sales data',full:'full visibility',mixed:'average',smart:'disciplined',panic:'panicky'};
 function applyChanges(T,w){
   for(const [wk,key,val] of CHANGES){
@@ -459,13 +470,14 @@ function applyChanges(T,w){
     if(key==='heat'){liveHeat=val;line=`Host changed police heat to ${NICE[val]}.`}
     if(key==='visibility'){cfg.visibility=val;line=`Host changed information to ${NICE[val]}.`}
     if(key==='bots'){MATE=MATES[val]||MATE;line=`Host changed bots to ${NICE[val]}.`}
+    if(key==='spike'&&val==='fbi'){EXTRA[w]=[...(EXTRA[w]||[]),{type:'fbi',tier:(w*7+(T.fbiCount=(T.fbiCount||0)+1))%4,weeks:2}];continue}
     if(key==='spike'){T.dem.push({delta:+val,until:w+3});T.news.push({type:'fourtwenty',tier:0,major:true,bad:false,big:'SURPRISE RUSH!',title:'The host just dropped a rush',body:'Demand jumps for the next three weeks.'});continue}
     T.news.push({type:'host',major:false,bad:false,line});
   }
 }
 function applyEvents(T,w,EV){
-  if(T.live){applyChanges(T,w);EV=EVH[liveHeat]||EV}
-  for(const e of EV[w]||[]){
+  let extra=[];if(T.live){EXTRA={};applyChanges(T,w);EV=EVH[liveHeat]||EV;extra=EXTRA[w]||[]}
+  for(const e of [...(EV[w]||[]),...extra]){
     const n={type:e.type,tier:e.tier,major:true,bad:true};
     if(e.type==='seize'){
       const p=T.t[e.link].shipPipe, have=p[0], q=Math.ceil(have*e.frac); p[0]-=q; T.lost+=q; T.seized[e.link]=w; n.qty=q; n.link=e.link;
@@ -487,6 +499,9 @@ function applyEvents(T,w,EV){
       T.bonus=e.extra;n.major=false;n.bad=false;n.line=`A music festival rolled into town. ${e.extra} extra stoners at Lil' Dime's bench.`;
     }else if(e.type==='lucky'){
       T.t[e.tier].inv+=8;n.major=false;n.bad=false;n.line=`${TIERS[e.tier].name} found 8 bags in an old jacket.`;
+    }else if(e.type==='fbi'){
+      const t=T.t[e.tier],q=t.inv;t.inv=0;T.lost+=q;t.jail=Math.max(t.jail,e.weeks||2);t.fine+=BAIL;n.qty=q;
+      n.title=`The FBI found ${TIERS[e.tier].name}'s stash`;n.body=`All ${q} bags are gone, and ${TIERS[e.tier].name} is in jail for ${e.weeks||2} weeks. No shipping, no ordering, and $${BAIL} in bail.`;
     }else if(e.type==='drone'){
       n.type='seize';const p=T.t[3].shipPipe,q=p.reduce((a,b)=>a+b,0);p.fill(0);T.lost+=q;T.seized[3]=w;n.qty=q;n.tier=3;
       n.title='Police drone found the field';n.body=`Everything growing at Uncle Bud's went up in a very expensive bonfire. ${q} bags gone, and the whole neighbourhood had a nice evening.`;
@@ -582,6 +597,7 @@ let MATE=MATES.mixed,cfg={...BASE},roomCfg={...BASE,label:'Narco Classic'},pract
 
 /* ---------- state + ui ---------- */
 let played={},lastReview=null,historyCache='';
+let hintsOn=load('mj_hints')!=='off';
 let teamMode=false,teamId=null,teamInfo=null,seatsBy={},submitted=false,skew=0,comicStamp=0,lastTick=0;
 let roomCode='KUSH',roomSeed=0,myName='',myToken='',T,EV,me=2,heat='spicy',week=5,remain=WEEK_SECS,paused=false,busy=false,done=false,tab='Order',queue=[],botRuns=[],logRows=[];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -605,7 +621,7 @@ let replaying=false;
 function momentChecks(){
   const t=T.t[me],rush=T.news.find(n=>n.type==='fourtwenty');
   cleanRun=t.back===0?cleanRun+1:0;
-  if(rush)moment('Rush week. Stay smooth.');
+  if(rush)moment('Rush week. Stay smooth.',true);
   else if(T.news.some(n=>n.type==='lucky'&&n.tier===me))moment('Found bags. Nice.');
   else if(cleanRun===6)moment('Six weeks with no backlog!');
 }
@@ -620,16 +636,16 @@ function startWeek(){
   if(!replaying)momentChecks();
   if(teamMode&&isLocked()&&!submitted)submitTeam();
 }
-const CAPS={seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
-const LINES={seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
+const CAPS={fbi:['the whole stash, gone','federal problems','safety stock has left the building'],seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
+const LINES={fbi:'The feds took everything. Whole tier down, baby.',seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
 const QUIET=['Order what you need, not what you fear.','Lead time is two weeks of pure suspense.','Remember the bags you already ordered.','Stay smooth. The bullwhip loves panic.','Backlog costs double. Stash costs half. Think on that.'];
 function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week%QUIET.length]}
 
 /* ---------- sound: original beat, synthesized in the browser ---------- */
 let ac,bus,noiseBuf,soundOn=false,soundWanted=load('mj_sound')!=='off',step=0,nextT=0;
-const clip=new Audio('assets/moment-clip.mp3');clip.preload='none';clip.volume=.9;
+const clip=new Audio('assets/moment-clip.mp3');clip.preload='auto';clip.volume=.9;
 const music=new Audio('assets/music.mp3');music.preload='none';music.loop=true;music.volume=.45;let musicOn=false;
-clip.addEventListener('ended',()=>{if(bus)bus.gain.value=soundOn?.55:0;music.volume=.45});
+clip.addEventListener('ended',()=>endClip());
 const SIXTEENTH=60/88/4;
 function initAudio(){
   if(ac)return;
@@ -657,22 +673,29 @@ function tick(t,n){
   if(s===0&&n%32===0){const[a,b]=HOOK[bar];tone(a,at,SIXTEENTH*12,'sine',.1,b)}
 }
 function pump(){
-  if(!soundOn||musicOn)return;
+  if(!soundOn||musicOn||clipOn)return;
   while(nextT<ac.currentTime+.14){tick(nextT,step++);nextT+=SIXTEENTH}
 }
 let lastMoment=0,cleanRun=0,clipStop=0;
-function moment(line){
-  /* big moment: guest photo slides in, and the clip plays if sound is on */
-  if(week-lastMoment<3&&lastMoment)return;
+let clipOn=false,clipReady=false;
+function endClip(){
+  clearTimeout(clipStop);if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;
+  if(soundOn){bus.gain.value=.55;nextT=ac.currentTime+.05;music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false})}
+}
+function moment(line,big=false){
+  /* big moment: guest photo slides in. If sound is on, background stops and the song plays for 11 seconds */
+  if(!big&&lastMoment&&week-lastMoment<3)return;
   lastMoment=week;
-  const m=$('cameo');$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},7000);
-  if(soundOn){bus.gain.value=.1;music.volume=.08;clip.currentTime=0;clip.play().catch(()=>{bus.gain.value=.55;music.volume=.45});clearTimeout(clipStop);clipStop=setTimeout(()=>{clip.pause();if(soundOn)bus.gain.value=.55;music.volume=.45},11000)}
+  const m=$('cameo');$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},11000);
+  if(!soundOn)return;
+  clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;clip.volume=.9;clip.currentTime=0;
+  clip.play().catch(()=>endClip());clipStop=setTimeout(endClip,11000);
 }
 function sting(type){
-  if(!soundOn)return;
+  if(!soundOn||type==='fourtwenty')return;
   const t=ac.currentTime+.02;
   if(type==='shot'){noise(t,.35,1,300);tone(160,t,.4,'sawtooth',.5,40)}
-  else if(type==='seize'||type==='raid'||type==='arrest'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
+  else if(type==='seize'||type==='raid'||type==='arrest'||type==='fbi'){for(let i=0;i<4;i++)tone(i%2?620:880,t+i*.24,.23,'square',.09)}
   else tone(300,t,.5,'triangle',.28,70);
 }
 
@@ -683,7 +706,19 @@ function showNext(){
   sting(n.type);mcSay(n);
   c.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${n.title}">${art}<div class="panelbody"><h3>${n.title}</h3><p>${n.body}</p><button class="btn" id="dismiss" type="button">Skip</button></div></div>`;
   c.hidden=false;
-  const stamp=++comicStamp;setTimeout(()=>{if(stamp===comicStamp&&!c.hidden)showNext()},n.type==='done'?4000:2200);
+  const stamp=++comicStamp;setTimeout(()=>{if(stamp===comicStamp&&!c.hidden)showNext()},n.type==='fourtwenty'&&!teamMode?11000:n.type==='done'?11000:5000);
+}
+const TIPS=['Order what you sell, then adjust slowly.','Your order takes time to arrive. Count what is already coming.','Big orders today become big piles of stock later.','Holding costs less than owing, so keep a small buffer.','Change orders in small steps. Upstream copies every jump.'];
+function hintText(){
+  const t=T.t[me],owedToMe=me<3?T.t[me+1].back:0,coming=t.shipPipe.reduce((a,b)=>a+b,0)+t.ordPipe.reduce((a,b)=>a+b,0)+owedToMe;
+  const seen=t.inH.slice(-4),avg=seen.reduce((a,b)=>a+b,0)/seen.length,cover=avg*(2*LEAD+1)+4,pos=t.inv-t.back+coming;
+  if(t.jail>0||t.hosp>0||t.broke>0)return 'No order this week. Plan your next move.';
+  if(t.rookie>0)return 'Cousin Pintu is ordering. Expect a pile of stock soon.';
+  if(t.incoming>avg*1.5+1)return `Orders jumped to ${t.incoming}. It may be a blip, so do not match it fully yet.`;
+  if(pos>cover*1.4)return `You have ${pos} bags in hand or on the way. Order small this week.`;
+  if(t.back>0&&pos<cover)return `You owe ${t.back}, with ${coming} on the way. Order a little above demand to recover.`;
+  if(t.inv<avg)return `Stash is thin. Keep orders near ${Math.round(avg)} a week, plus a small buffer.`;
+  return TIPS[week%TIPS.length];
 }
 function tierHTML(i){
   const t=T.t[i],mine=i===me,cls=t.jail>0?'jail':t.hosp>0?'hosp':'';
@@ -698,7 +733,7 @@ function tierHTML(i){
   if(mine){
     const lock=isLocked()||done||(teamMode&&submitted),word=i===3?'Plant':'Order',val=lock?0:t.incoming;
     const lbl=t.rookie>0?'Pintu has the phone':t.jail>0?'No phone in the cell':t.hosp>0?'Heavily sedated':t.broke>0?'Cash is stuck':`${word} from ${TIERS[i].up||'the soil'}`;
-    row=`<form id="orderForm" novalidate><label for="orderQty">${lbl}</label><input id="orderQty" type="number" min="0" max="999" inputmode="numeric" value="${val}" ${lock?'disabled':''}><button class="submit" type="submit" ${done?'disabled':''}>${teamMode&&submitted?'Waiting':lock?'Skip the week':'Submit'}</button></form><span class="ghost">Last order: ${t.lastOrder??4}</span>`;
+    row=`<form id="orderForm" novalidate><label for="orderQty">${lbl}</label><input id="orderQty" type="number" min="0" max="999" inputmode="numeric" value="${val}" ${lock?'disabled':''}><button class="submit" type="submit" ${done?'disabled':''}>${teamMode&&submitted?'Waiting':lock?'Skip the week':'Submit'}</button></form><span class="ghost">Last order: ${t.lastOrder??4}</span>${hintsOn&&!done?`<div class="hint"><b>Hint</b> ${esc(hintText())}<button type="button" class="hintx" data-hints="off" aria-label="Hide hints">Hide</button></div>`:''}`;
   }else row=see?`<span class="ghost">Last order: ${t.lastOrder??4}. Incoming: ${t.incoming}</span>`:`<span class="ghost">${TIERS[i].role} orders in private. You see nothing until the debrief.</span>`;
   return `<section class="tier ${mine?'me':''} ${cls}" aria-label="${TIERS[i].role}">${chip}${seized}${left}<div class="pill"><div class="portrait">${face(i,mood)}</div><div class="who"><b>${TIERS[i].name}</b><span>${TIERS[i].role}${teamMode&&teamId?` · ${esc(seatsBy[i]||'Bot')}`:''}</span></div>${stock}</div>${right}<div class="orderrow">${row}</div></section>`;
 }
@@ -735,7 +770,7 @@ function chart(series,plain=false){
   for(let k=0;k<=4;k++){const v=base+k*step;g+=`<line x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}" style="stroke:#E4E5EE"/><text x="${L-5}" y="${sy(v)+4}" text-anchor="end" font-size="10.5" style="fill:#3A3FA8">${v}</text>`}
   for(let x=0;x<=last;x+=7)g+=`<text x="${sx(x)}" y="${H-7}" text-anchor="middle" font-size="10.5" style="fill:#3A3FA8">${x}</text>`;
   if(!plain)SPIKES.filter(x=>x.w<=week).forEach(x=>{g+=`<line x1="${sx(x.w)}" x2="${sx(x.w)}" y1="${U}" y2="${H-B}" stroke-dasharray="3 3" style="stroke:#2F8A46"/><text x="${sx(x.w)+3}" y="${U+9}" font-size="10" style="fill:#2F8A46">${x.name}</text>`});
-  if(!plain)for(const w of Object.keys(EV)){if(+w<=week&&EV[w].some(e=>['seize','raid','arrest','shot','drone','snitch'].includes(e.type)))g+=`<path d="M${sx(+w)-3} ${H-B}h6l-3 -6z" style="fill:#E0332F"/>`}
+  if(!plain)for(const w of Object.keys(EV)){if(+w<=week&&EV[w].some(e=>['seize','raid','arrest','shot','drone','snitch','fbi'].includes(e.type)))g+=`<path d="M${sx(+w)-3} ${H-B}h6l-3 -6z" style="fill:#E0332F"/>`}
   for(const s of series){g+=`<polyline fill="none" stroke-width="1.8" stroke-linejoin="round" style="stroke:${s.color}" points="${s.data.map((v,i)=>`${sx(i+1).toFixed(1)},${sy(v).toFixed(1)}`).join(' ')}"/>`}
   const leg=`<div class="legend">${series.map(s=>`<span><i style="background:${s.color}"></i>${s.label}</span>`).join('')}${plain?'':'<span><i style="background:#E0332F"></i>police or gunfire</span>'}</div>`;
   return `<div class="chartbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${series.map(s=>s.label).join(', ')} by week">${g}</svg>${leg}</div>`;
@@ -832,7 +867,7 @@ function finishGame(){
   done=true;busy=false;tab='Debrief';saveReview();report();render();
   const place=ranks().findIndex(r=>r.you)+1,who=teamInfo?.name||'Team420';
   queue.push({type:'done',tier:me,title:`${who} finished ${place} of ${BOTS.length+1}`,body:`Team cost: $${money(T.cost.at(-1))}. Police took ${T.lost} bags and shrinkage took ${T.shrink}. Check the debrief for the bullwhip damage.`});
-  showNext();moment(`Week ${LAST}. That is the game.`);
+  showNext();moment(`Week ${LAST}. That is the game.`,true);
 }
 function submit(){
   if(teamMode){if(teamInfo?.paused)return;return submitTeam()}
@@ -849,6 +884,7 @@ function submit(){
   };
   go(0);
 }
+$('app-hints').addEventListener('click',e=>{const b=e.target.closest('[data-hints]');if(!b)return;hintsOn=b.dataset.hints==='on';store('mj_hints',hintsOn?'on':'off');renderBoard()});
 $('board').addEventListener('submit',e=>{e.preventDefault();submit()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab();if(tab==='My Games')historyHTML().then(h=>{historyCache=h;if(tab==='My Games')renderTab()})}});
 $('comic').addEventListener('click',e=>{if(e.target.closest('.panel')){comicStamp++;showNext()}});
@@ -884,6 +920,7 @@ $('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act
   if(a==='pause'){await post('host_pause',{p_code:ctlCode,p_pause:!b.dataset.paused});return renderControl(false)}
   if(a==='addtime'){await post('host_timer',{p_code:ctlCode,p_secs:null,p_add:30});return renderControl(false)}
   if(a==='spike'){await post('host_change',{p_code:ctlCode,p_key:'spike',p_value:'10'});b.textContent='Rush dropped next week';return renderControl(false)}
+  if(a==='fbi'){await post('host_change',{p_code:ctlCode,p_key:'spike',p_value:'fbi'});b.textContent='FBI arrives next week';return renderControl(false)}
   if(a==='end'){if(b.dataset.sure){await post('host_end',{p_code:ctlCode});b.textContent='Game ended';delete b.dataset.sure;return renderControl(false)}b.dataset.sure='1';b.textContent='Click again to end';return}
   if(a==='startall'){await sb('/rest/v1/rpc/start_all_teams',{method:'POST',body:JSON.stringify({p_code:c})});return ctlCode?renderControl(false):renderDash()}
   if(a==='close'||a==='open'){await sb('/rest/v1/rpc/set_game_status',{method:'POST',body:JSON.stringify({p_code:c,p_status:a==='close'?'closed':'open'})});return renderDash()}
@@ -891,9 +928,10 @@ $('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act
 $('mcDog').innerHTML=doggy();
 function startSound(){
   initAudio();ac.resume();soundOn=true;bus.gain.value=.55;nextT=ac.currentTime+.05;
+  if(!clipReady){clipReady=true;clip.muted=true;clip.play().then(()=>{clip.pause();clip.currentTime=0;clip.muted=false}).catch(()=>{clip.muted=false})}
   music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false});
 }
-function stopSound(){soundOn=false;if(bus)bus.gain.value=0;clip.pause();music.pause();musicOn=false}
+function stopSound(){soundOn=false;clipOn=false;clearTimeout(clipStop);if(bus)bus.gain.value=0;clip.pause();music.pause();musicOn=false}
 function showSound(){const b=$('beat');b.textContent=soundWanted?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundWanted)}
 $('beat').addEventListener('click',()=>{soundWanted=!soundWanted;store('mj_sound',soundWanted?'on':'off');showSound();soundWanted?startSound():stopSound()});
 const firstGesture=e=>{document.removeEventListener('pointerdown',firstGesture,true);document.removeEventListener('keydown',firstGesture,true);if(soundWanted&&!soundOn&&!e.target.closest?.('#beat'))startSound()};
@@ -1123,7 +1161,7 @@ async function renderDash(){
     const url=lastCreated?inviteURL(lastCreated):'';
     d.innerHTML=`${lastCreated?`<div class="created"><div><div>Your game is ready. Share this code:</div><span class="gamecode">${esc(lastCreated)}</span></div><span class="linktext">${esc(url)}</span><div class="authrow"><button class="btn" type="button" data-act="copy" data-code="${esc(lastCreated)}">Copy invite link</button><a class="btn alt" href="${esc(url)}">Play this game</a></div></div>`:''}
       <div class="dashcard"><h2>Create a game</h2><p style="margin:0">Pick a starting point. You can fine-tune it under More settings.</p>
-      <form class="dashform" id="gameForm" novalidate><label>Starting point<select id="gPreset">${Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}</option>`).join('')}</select></label>${settingsFields()}
+      <form class="dashform" id="gameForm" novalidate><label>Starting point<select id="gPreset">${Object.entries(PRESETS).filter(([k])=>k!=='fbi').map(([k,p])=>`<option value="${k}">${p.label}</option>`).join('')}</select></label>${settingsFields()}
       <button class="btn" type="submit">Create game</button><p class="autherr" id="gErr" hidden></p></form></div>
       <div class="dashcard"><h2>Games you run</h2>${rooms.length?'':'<p>Games you create show up here with their results and settings.</p>'}${rooms.map(r=>gameCard(r,scores.filter(x=>x.room_code===r.code),teams.filter(x=>x.room_code===r.code))).join('')}</div>
       <div class="dashcard"><h2>Games you played</h2><div id="playedBox">Loading</div></div>`;
@@ -1159,7 +1197,7 @@ async function renderControl(full){
       const sel=(k,l,o)=>`<label>${l}<select data-live="${k}">${o.map(([x,t])=>`<option value="${x}" ${String(r[k])===String(x)?'selected':''}>${t}</option>`).join('')}</select></label>`;
       d.innerHTML=`<div class="dashcard"><div class="gamehead"><div><span class="gamecode">${esc(r.code)}</span> <b>${esc(r.name||'')}</b></div><div class="authrow"><button class="btn alt" type="button" data-act="ctlback">All games</button><button class="btn alt" type="button" data-act="copy" data-code="${esc(r.code)}">Copy invite link</button><a class="btn alt" href="${esc(inviteURL(r.code))}">Play</a></div></div></div>
       ${live?`<div class="dashcard"><h2>Live controls</h2><p style="margin:0" id="ctlMsg">Changes reach every team that is playing. Timers apply straight away. Everything else starts next week.</p>
-        <div class="ctlrow"><button class="btn" type="button" data-act="startall" data-code="${esc(r.code)}">Start all teams</button><button class="btn alt" type="button" id="ctlPause" data-act="pause">Pause all</button><button class="btn alt" type="button" data-act="addtime">Add 30 seconds</button><button class="btn" type="button" data-act="spike">Drop a surprise rush</button><button class="btn danger" type="button" data-act="end">End game for everyone</button></div>
+        <div class="ctlrow"><button class="btn" type="button" data-act="startall" data-code="${esc(r.code)}">Start all teams</button><button class="btn alt" type="button" id="ctlPause" data-act="pause">Pause all</button><button class="btn alt" type="button" data-act="addtime">Add 30 seconds</button><button class="btn" type="button" data-act="spike">Drop a surprise rush</button><button class="btn" type="button" data-act="fbi">Send the FBI</button><button class="btn danger" type="button" data-act="end">End game for everyone</button></div>
         <div class="ctl"><label>Seconds per order<input id="ctlSecs" type="number" min="10" max="120" value="${r.order_secs}"></label>
         <label>Holding cost per bag<input data-live="hold_cost" type="number" min="0" max="10" step="0.1" value="${r.hold_cost}"></label>
         <label>Backlog cost per bag<input data-live="back_cost" type="number" min="0" max="10" step="0.1" value="${r.back_cost}"></label>
