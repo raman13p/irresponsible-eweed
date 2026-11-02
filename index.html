@@ -936,8 +936,8 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
 $('comic').addEventListener('click',e=>{if(e.target.closest('.panel')){comicStamp++;stopMoment();showNext()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>{stopMoment();newGame();fetchBoard()});
-const presetOptions=(notes,skip=[])=>{const groups={};Object.entries(PRESETS).forEach(([k,p])=>{if(skip.includes(k))return;(groups[p.group||'Mary Jane simulations']=groups[p.group||'Mary Jane simulations']||[]).push(`<option value="${k}">${p.label}${notes?': '+p.note:''}</option>`)});return Object.entries(groups).map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('')};
-$('mode').innerHTML=$('homeMode').innerHTML=presetOptions(true);$('homeMode').value='basic1';
+const presetOptions=(notes,skip=[])=>{const groups={};Object.entries(PRESETS).forEach(([k,p])=>{if(skip.includes(k))return;(groups[p.group||'Mary Jane simulations']=groups[p.group||'Mary Jane simulations']||[]).push(`<option value="${k}">${p.label}${notes?': '+p.note:''}</option>`)});return Object.entries(groups).reverse().map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('')};
+$('mode').innerHTML=$('homeMode').innerHTML=presetOptions(true);$('homeMode').value='narco';
 $('mode').addEventListener('change',e=>{practice=e.target.value;newGame();fetchBoard()});
 $('joinForm').addEventListener('submit',e=>{e.preventDefault();const c=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href=inviteURL(c)});
 $('acctBtn').addEventListener('click',async()=>{if(!session)return showAuth();const t=session.access_token;authFetch('logout',{},t).catch(()=>{});setSession(null);profile=null;renderAcct();if(viewNow==='dash')setView(viewBefore==='dash'?'home':viewBefore)});
@@ -1213,7 +1213,7 @@ async function renderDash(){
       <div class="dashcard"><h2>Games you run</h2>${rooms.length?'':'<p>Games you create show up here with their results and settings.</p>'}${rooms.map(r=>gameCard(r,scores.filter(x=>x.room_code===r.code),teams.filter(x=>x.room_code===r.code))).join('')}</div>
       <div class="dashcard"><h2>Games you played</h2><div id="playedBox">Loading</div></div>`;
     d.dataset.csv=JSON.stringify(scores);
-    const f=$('gameForm');$('gPreset').onchange=()=>{const p={...BASE,...PRESETS[$('gPreset').value]};f.elements.visibility.value=p.visibility;f.elements.lead_time.value=p.lead;f.elements.heat.value=p.heat;f.elements.demand.value=p.demand;f.elements.weeks.value=p.weeks};
+    const f=$('gameForm');$('gPreset').value='narco';$('gPreset').onchange=()=>{const p={...BASE,...PRESETS[$('gPreset').value]};f.elements.visibility.value=p.visibility;f.elements.lead_time.value=p.lead;f.elements.heat.value=p.heat;f.elements.demand.value=p.demand;f.elements.weeks.value=p.weeks};
     historyHTML().then(h=>{const b=$('playedBox');if(b)b.innerHTML=h});
   }catch(x){d.innerHTML=`<div class="dashcard"><h2>Could not load this</h2><p>${esc(x.message)}</p></div>`}
 }
