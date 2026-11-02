@@ -629,7 +629,7 @@ function newGame(){
   EVH=teamMode?Object.fromEntries(Object.keys(HEAT).map(h=>[h,makeEvents(roomSeed,h)])):{};
   botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,{},p)}return{name,cost:B.cost}});
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
-  played={};lastReview=null;week=5;done=false;lastMoment=0;lastSurprise=0;cleanRun=0;paused=false;busy=false;queue=[];logRows=[];tab='Order';
+  played={};lastReview=null;week=5;done=false;lastMoment=0;nextSurprise=7;cleanRun=0;paused=false;busy=false;queue=[];logRows=[];tab='Order';
   $('pause').textContent='Pause';$('comic').hidden=true;
   $('roleTitle').textContent=TIERS[me].role;
   say('Scanner quiet. Too quiet.');
@@ -702,7 +702,7 @@ const CAMEOS=['fifty','fifty2','tupac','duo','icecube','wiz'].map(x=>`assets/cam
 const PARTY=[...CAMEOS,'assets/cameos/diddy.jpg'];
 const NO_SHOT=['assets/tracks/still-dre.mp3','assets/tracks/first-main-road.m4a'];
 const pick1=a=>a[Math.floor(Math.random()*a.length)];
-let lastSurprise=0,lastTrack='',lastCameo='',playId=0;
+let nextSurprise=7,lastTrack='',lastCameo='',playId=0;
 function playTrack(src,ms){
   if(!soundOn)return;
   clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;clip.volume=.9;
@@ -713,14 +713,16 @@ function showCameo(img,line,ms=11000){
   const m=$('cameo');m.querySelector('img').src=img;$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},ms);
 }
 function surprise(){
-  /* random treats: a song with a photo on calm and good weeks, and a song alone on crime moments */
-  const n=T.news.find(x=>['free','arrest','shot','fbi','festival','lucky'].includes(x.type)),good=['festival','lucky'].includes(n?.type)||cleanRun===4,crime=['arrest','shot','fbi'].includes(n?.type);
-  if(clipOn||(lastSurprise&&week-lastSurprise<3)||Math.random()>(good?.6:n?.35:.25))return;
-  lastSurprise=week;
-  const pool=n?.type==='shot'?NO_SHOT:TRACKS,src=pick1(pool.filter(x=>x!==lastTrack));lastTrack=src;
-  if(n?.type==='free'&&n.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',18000);
-  else if(!crime){const img=pick1(PARTY.filter(x=>x!==lastCameo));lastCameo=img;showCameo(img,pick1(['Special guest in the house!','Keep it moving.','Stay smooth out there.','Good week. Enjoy it.']),18000)}
-  playTrack(src,18000);
+  /* a photo and song are due every 3 to 5 weeks, on the first week that is not a crime moment. Crime moments sometimes get a song alone */
+  if(clipOn)return;
+  const n=T.news.find(x=>['free','arrest','shot','fbi'].includes(x.type)),crime=n&&n.type!=='free';
+  const song=pool=>{const src=pick1(pool.filter(x=>x!==lastTrack));lastTrack=src;playTrack(src,18000)};
+  if(crime){if(Math.random()<.3)song(n.type==='shot'?NO_SHOT:TRACKS);return}
+  if(week<nextSurprise)return;
+  nextSurprise=week+3+Math.floor(Math.random()*3);
+  if(n?.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',18000);
+  else{const img=pick1(PARTY.filter(x=>x!==lastCameo));lastCameo=img;showCameo(img,pick1(['Special guest in the house!','Keep it moving.','Stay smooth out there.','Good week. Enjoy it.']),18000)}
+  song(TRACKS);
 }
 function stopMoment(){endClip();$('cameo').hidden=true}
 function endClip(hide=true){
