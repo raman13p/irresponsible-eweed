@@ -702,15 +702,33 @@ const PARTY=[...CAMEOS,'assets/cameos/diddy.jpg'];
 
 const pick1=a=>a[Math.floor(Math.random()*a.length)];
 let lastTrack='',lastCameo='',playId=0;
+/* songs are fetched and decoded ahead of time, so a surge plays them instantly */
+const BUFFERS={},IMAGES=[];let songNode=null;
+async function preloadMedia(){
+  [...PARTY,'assets/guest.jpg'].forEach(u=>{const i=new Image();i.src=u;i.decode?.().catch(()=>{});IMAGES.push(i)});
+  const Off=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!Off)return;
+  const dec=new Off(2,1,44100);
+  for(const u of [SNOOP,...TRACKS]){
+    try{const r=await fetch(u);BUFFERS[u]=await dec.decodeAudioData(await r.arrayBuffer())}catch{}
+  }
+}
 function playTrack(src,ms){
   if(!soundOn)return;
-  clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;clip.volume=.9;
-  if(!clip.src.endsWith(src))clip.src=src;
-  const id=++playId;clip.currentTime=0;clip.play().catch(()=>{if(id===playId)endClip(false)});clipStop=setTimeout(()=>endClip(),ms);
+  clearTimeout(clipStop);clipOn=true;music.pause();musicOn=false;
+  const buf=BUFFERS[src];
+  if(buf){
+    ac.resume();const n=ac.createBufferSource(),g=ac.createGain();n.buffer=buf;g.gain.value=.9;n.connect(g);g.connect(ac.destination);
+    n.onended=()=>{if(songNode===n)endClip()};n.start();songNode=n;
+  }else{
+    clip.volume=.9;if(!clip.src.endsWith(src))clip.src=src;
+    const id=++playId;clip.currentTime=0;clip.play().catch(()=>{if(id===playId)endClip(false)});
+  }
+  clipStop=setTimeout(()=>endClip(),ms);
 }
 function stopMoment(){endClip()}
+function stopSong(){if(songNode){const n=songNode;songNode=null;try{n.stop()}catch{}}}
 function endClip(hide=true){
-  clearTimeout(clipStop);if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;
+  clearTimeout(clipStop);stopSong();if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;
   if(soundOn){bus.gain.value=.55;nextT=ac.currentTime+.05;music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false})}
 }
 function sting(type){
@@ -960,7 +978,7 @@ function startSound(){
   if(!clipReady){clipReady=true;clip.muted=true;clip.play().then(()=>{clip.pause();clip.currentTime=0;clip.muted=false}).catch(()=>{clip.muted=false})}
   music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false});
 }
-function stopSound(){soundOn=false;clipOn=false;clearTimeout(clipStop);if(bus)bus.gain.value=0;clip.pause();music.pause();musicOn=false}
+function stopSound(){soundOn=false;clipOn=false;clearTimeout(clipStop);stopSong();if(bus)bus.gain.value=0;clip.pause();music.pause();musicOn=false}
 function showSound(){const b=$('beat');b.textContent=soundWanted?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundWanted)}
 $('beat').addEventListener('click',()=>{soundWanted=!soundWanted;store('mj_sound',soundWanted?'on':'off');showSound();soundWanted?startSound():stopSound()});
 const firstGesture=e=>{document.removeEventListener('pointerdown',firstGesture,true);document.removeEventListener('keydown',firstGesture,true);if(soundWanted&&!soundOn&&!e.target.closest?.('#beat'))startSound()};
@@ -1265,6 +1283,7 @@ function boardHTML(){
   return head+`<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Role</th><th>Team Cost</th><th>Week</th></tr></thead><tbody>${board.map((r,i)=>`<tr class="${r.player===(teamInfo?.name||myName)?'you':''}"><td>${i+1}</td><td>${esc(r.player)}</td><td>${teamMode?'Team':esc(TIERS[r.role]?.role??'')}</td><td>${money(+r.team_cost)}</td><td>${r.finished?'Done':r.week}</td></tr>`).join('')}</tbody></table></div>`;
 }
 async function boot(){
+  setTimeout(preloadMedia,300);
   const hasRoom=new URLSearchParams(location.search).has('room');
   for(const k of ['name','token','session']){const old=load('e'+'weed_'+k);if(old&&!load('mj_'+k))store('mj_'+k,old)}
   roomCode=(new URLSearchParams(location.search).get('room')||'KUSH').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'KUSH';
