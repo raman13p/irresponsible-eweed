@@ -935,7 +935,7 @@ function renderTab(){
   }
   $('tabbody').innerHTML=h;
 }
-function render(){renderCop();if(copMode)return;renderBoard();renderResults();renderTab();$('statusbar').textContent=done?'Game over. Lawyer on line one.':isLocked()?'Your hands are tied this week':teamMode&&submitted?'Order in. Waiting for your team.':'Place your order'}
+function render(){if(viewNow==='game'){$('roleWrap').hidden=copMode||!practice;$('roleParen').hidden=copMode}renderCop();if(copMode)return;renderBoard();renderResults();renderTab();$('statusbar').textContent=done?'Game over. Lawyer on line one.':isLocked()?'Your hands are tied this week':teamMode&&submitted?'Order in. Waiting for your team.':'Place your order'}
 function finishGame(){
   if(copMode){done=true;busy=false;render();const b=(T.copBags||0)-15*(T.copMiss||0);queue=[];queue.push({type:'done',song:SNOOP,tier:2,title:`Final police score: ${b}`,body:`You seized ${T.copBags||0} bags with ${T.copMiss||0} bad raids.`});return showNext()}
   done=true;busy=false;tab='Debrief';saveReview();report();render();
