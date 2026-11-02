@@ -44,6 +44,20 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .finds span{color:var(--muted);font-size:13.5px}
 .gamerow{background:var(--haze-soft);margin:8px}
 .gamerow summary{cursor:pointer;padding:8px 10px;font-weight:700}
+#home{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+#home[hidden]{display:none}
+.homecard{background:var(--haze-soft);padding:16px;display:flex;flex-direction:column;gap:10px}
+.homecard h2{margin:0;font:400 28px/1 var(--display);letter-spacing:.03em}
+.homecard p{margin:0}
+.homecard form{display:flex;flex-direction:column;gap:10px}
+.homecard label{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:13px}
+.homecard input,.homecard select{padding:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.created{background:var(--kush-soft);padding:12px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.created .gamecode{font-size:38px}
+.linktext{overflow-wrap:anywhere;font-size:13px}
+.dashform details{grid-column:1/-1}
+.dashform details>summary{cursor:pointer;font-weight:700;padding:4px 0}
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-top:8px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;padding:8px}
 .kpi{background:var(--paper);padding:7px 9px}
 .kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
@@ -222,7 +236,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
     <h1><svg aria-hidden="true"><use href="#leaf"></use></svg><span>Mary Jane e-Game (<span id="roleTitle">Distributor</span>)</span></h1>
     <figure class="guestcard"><img src="assets/guest.jpg" alt="Special guest"><figcaption>Special guest</figcaption></figure>
     <div class="controls">
-      <label for="role">Play as
+      <label for="role" id="roleWrap">Play as
         <select id="role">
           <option value="3">Grower</option>
           <option value="2" selected>Distributor</option>
@@ -230,18 +244,28 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
           <option value="0">Street Dealer</option>
         </select>
       </label>
-      <label for="mode">Mode
+      <label for="mode" id="modeWrap" hidden>Mode
         <select id="mode"></select>
       </label>
-      <button class="btn alt" id="beat" type="button" aria-pressed="false">Sound: off</button>
+      <button class="btn alt" id="beat" type="button" aria-pressed="true">Sound: on</button>
       <button class="btn alt" id="pause" type="button">Pause</button>
       <button class="btn" id="restart" type="button">Flush stash and restart</button>
+      <button class="btn alt" id="homeBtn" type="button">Home</button>
       <button class="btn alt" id="dashBtn" type="button" hidden>My games</button>
-      <button class="btn alt" id="acctBtn" type="button">Log in or register</button>
+      <button class="btn alt" id="acctBtn" type="button">Log in</button>
     </div>
   </header>
 
-  <section class="roombar" aria-label="Room">
+  <section id="home" hidden aria-label="Start">
+    <article class="homecard"><h2>Join a game</h2><p>Got a code from your host? No account needed.</p>
+      <form id="homeJoin" novalidate><label for="homeCode">Game code<input id="homeCode" maxlength="6" autocomplete="off" placeholder="ABC23"></label><button class="btn" type="submit">Join game</button></form></article>
+    <article class="homecard"><h2>Create a game</h2><p>Set the rules, share a code or link, and watch everyone's results.</p>
+      <button class="btn" id="homeCreate" type="button">Create a game</button></article>
+    <article class="homecard"><h2>Practice alone</h2><p>Play against bots any time. Nothing is ranked.</p>
+      <label for="homeMode">Mode<select id="homeMode"></select></label><button class="btn" id="homePractice" type="button">Start practice</button></article>
+  </section>
+
+  <section class="roombar" id="roomBar" aria-label="Room">
     <span class="roomtag">Room <b id="roomCode">...</b> <span id="roomState">Finding the room</span></span>
     <label for="player">Your name <input id="player" maxlength="24" autocomplete="off"></label>
     <button class="btn alt" id="copyLink" type="button">Copy invite link</button>
@@ -253,7 +277,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 
   <section id="dash" hidden aria-label="Dashboard"></section>
 
-  <div class="game">
+  <div class="game" id="gameView">
     <div class="left">
       <section id="lobby" class="dashcard" hidden aria-label="Team lobby"></section>
       <div id="board"></div>
@@ -535,6 +559,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function say(text,bad){logRows.unshift({text,bad});$('log').innerHTML=logRows.slice(0,40).map(r=>`<li class="${r.bad?'bad':''}">${r.text}</li>`).join('')}
 function isLocked(){const t=T.t[me];return t.jail>0||t.hosp>0||t.rookie>0||t.broke>0}
 function newGame(){
+  if(practice)roomSeed=Math.floor(Math.random()*1e9);
   cfg=practice?{...BASE,...PRESETS[practice]}:{...roomCfg};
   LAST=cfg.weeks;HOLD=+cfg.hold;BACK=+cfg.back;WEEK_SECS=cfg.secs;LEAD=cfg.lead;heat=cfg.heat;MATE=MATES[cfg.bots]||MATES.mixed;
   DEM=makeDemand(roomSeed,cfg.demand);EV=makeEvents(roomSeed,heat);T=makeTeam();
@@ -562,7 +587,7 @@ const QUIET=['Order what you need, not what you fear.','Lead time is two weeks o
 function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week%QUIET.length]}
 
 /* ---------- sound: original beat, synthesized in the browser ---------- */
-let ac,bus,noiseBuf,soundOn=false,step=0,nextT=0;
+let ac,bus,noiseBuf,soundOn=false,soundWanted=load('mj_sound')!=='off',step=0,nextT=0;
 const clip=new Audio('assets/420-clip.mp3');clip.preload='none';clip.volume=.9;
 const music=new Audio('assets/music.mp3');music.preload='none';music.loop=true;music.volume=.45;let musicOn=false;
 clip.addEventListener('ended',()=>{if(bus)bus.gain.value=soundOn?.55:0;music.volume=.45});
@@ -783,11 +808,20 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
 $('comic').addEventListener('click',e=>{if(e.target.id==='dismiss'){showNext();if($('comic').hidden&&!done)$('orderQty')?.focus()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
 $('restart').addEventListener('click',()=>{newGame();fetchBoard()});
-$('mode').innerHTML='<option value="">Game settings</option>'+Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">Practice: ${p.label}</option>`).join('');
+$('mode').innerHTML=$('homeMode').innerHTML=Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}: ${p.note}</option>`).join('');
 $('mode').addEventListener('change',e=>{practice=e.target.value;newGame();fetchBoard()});
 $('joinForm').addEventListener('submit',e=>{e.preventDefault();const c=$('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href=inviteURL(c)});
-$('acctBtn').addEventListener('click',async()=>{if(!session)return showAuth();const t=session.access_token;authFetch('logout',{},t).catch(()=>{});setSession(null);profile=null;$('dash').hidden=true;document.querySelector('.game').hidden=false;renderAcct()});
-$('dashBtn').addEventListener('click',()=>{const d=$('dash'),show=d.hidden;d.hidden=!show;document.querySelector('.game').hidden=show;paused=show;$('pause').textContent=show?'Resume':'Pause';if(show)renderDash()});
+$('acctBtn').addEventListener('click',async()=>{if(!session)return showAuth();const t=session.access_token;authFetch('logout',{},t).catch(()=>{});setSession(null);profile=null;renderAcct();if(viewNow==='dash')setView(viewBefore==='dash'?'home':viewBefore)});
+$('dashBtn').addEventListener('click',()=>{if(viewNow==='dash')return setView(viewBefore==='dash'?'home':viewBefore);setView('dash');renderDash()});
+$('homeBtn').addEventListener('click',()=>{location.href=location.pathname});
+$('homeJoin').addEventListener('submit',e=>{e.preventDefault();const c=$('homeCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href=inviteURL(c)});
+$('homeCreate').addEventListener('click',goCreate);
+$('homePractice').addEventListener('click',()=>startPractice($('homeMode').value));
+$('dash').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  try{
+    if(f.id==='gameForm'){lastCreated=await sb('/rest/v1/rpc/create_game2',{method:'POST',body:JSON.stringify(readSettings(f))});renderDash();scrollTo(0,0)}
+    else if(f.classList.contains('editForm')){await sb('/rest/v1/rpc/update_game',{method:'POST',body:JSON.stringify({p_code:f.dataset.code,...readSettings(f)})});renderDash()}
+  }catch(x){const g=$('gErr');if(g){g.textContent=x.message;g.hidden=false}}});
 $('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.dataset.code,a=b.dataset.act;
   if(a==='copy'){const u=inviteURL(c);try{await navigator.clipboard.writeText(u);b.textContent='Copied'}catch{b.textContent=u}return}
   if(a==='csv')return exportCSV(c);
@@ -795,12 +829,22 @@ $('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act
   if(a==='close'||a==='open'){await sb('/rest/v1/rpc/set_game_status',{method:'POST',body:JSON.stringify({p_code:c,p_status:a==='close'?'closed':'open'})});return renderDash()}
   if(a==='remove'){await sb('/rest/v1/rpc/remove_score',{method:'POST',body:JSON.stringify({p_code:c,p_player:b.dataset.player})});renderDash()}});
 $('mcDog').innerHTML=doggy();
-$('beat').addEventListener('click',async e=>{initAudio();await ac.resume();soundOn=!soundOn;const b=e.currentTarget;b.textContent=soundOn?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundOn);bus.gain.value=soundOn?.55:0;if(soundOn){nextT=ac.currentTime+.05;music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false})}else{clip.pause();music.pause();musicOn=false}});
+function startSound(){
+  initAudio();ac.resume();soundOn=true;bus.gain.value=.55;nextT=ac.currentTime+.05;
+  music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false});
+}
+function stopSound(){soundOn=false;if(bus)bus.gain.value=0;clip.pause();music.pause();musicOn=false}
+function showSound(){const b=$('beat');b.textContent=soundWanted?'Sound: on':'Sound: off';b.setAttribute('aria-pressed',soundWanted)}
+$('beat').addEventListener('click',()=>{soundWanted=!soundWanted;store('mj_sound',soundWanted?'on':'off');showSound();soundWanted?startSound():stopSound()});
+const firstGesture=e=>{document.removeEventListener('pointerdown',firstGesture,true);document.removeEventListener('keydown',firstGesture,true);if(soundWanted&&!soundOn&&!e.target.closest?.('#beat'))startSound()};
+document.addEventListener('pointerdown',firstGesture,true);document.addEventListener('keydown',firstGesture,true);
+showSound();
 setInterval(()=>{if(ac)pump()},40);
 $('role').addEventListener('change',e=>{me=+e.target.value;newGame()});
 $('player').addEventListener('change',e=>{myName=cleanName(e.target.value)||myName;e.target.value=myName;store('mj_name',myName);$('teamName').textContent=myName;report()});
 $('copyLink').addEventListener('click',async e=>{const b=e.currentTarget,url=inviteURL(roomCode);try{await navigator.clipboard.writeText(url);b.textContent='Copied'}catch{b.textContent=url}setTimeout(()=>b.textContent='Copy invite link',2500)});
 setInterval(()=>{
+  if(!T||(viewNow!=='game'&&!teamMode))return;
   if(teamMode){
     if(!teamInfo||teamInfo.status!=='playing'||done)return;
     remain=Math.max(0,Math.ceil((Date.parse(teamInfo.deadline)-(Date.now()+skew))/1000));$('time').textContent=remain;
@@ -864,7 +908,7 @@ async function fetchBoard(){
   try{
     board=await sb(`/rest/v1/scores?room_code=eq.${roomCode}&select=player,role,week,team_cost,bags_lost,finished&limit=300`);
     board.sort((a,b)=>(b.finished-a.finished)||(a.finished?a.team_cost-b.team_cost:b.week-a.week||a.team_cost-b.team_cost));
-    $('roomState').textContent=practice?'Practice, not scored':roomClosed?'Game closed by the teacher':`${board.length} ${board.length===1?'player':'players'}, ${roomCfg.label}`;
+    $('roomState').textContent=practice?'Practice, not scored':roomClosed?'Game closed by the host':`${board.length} ${board.length===1?'player':'players'}, ${roomCfg.label}`;
     if(tab==='Scores')renderTab();
   }catch{}
 }
@@ -929,11 +973,29 @@ async function submitTeam(){
   try{await sb('/rest/v1/rpc/submit_order',{method:'POST',body:JSON.stringify({p_team:teamId,p_week:week,p_token:myToken,p_qty:v})});await sync()}
   catch{submitted=false;render();$('statusbar').textContent='Order did not go through. Submit again.'}
 }
+/* ---------- views ---------- */
+let viewNow='game',viewBefore='home',pendingCreate=false,lastCreated='';
+function setView(v){
+  if(viewNow!==v)viewBefore=viewNow;viewNow=v;
+  $('home').hidden=v!=='home';$('dash').hidden=v!=='dash';$('gameView').hidden=v!=='game';$('roomBar').hidden=v!=='game';
+  const ingame=v==='game';
+  $('roleWrap').hidden=!ingame;$('beat').hidden=false;
+  $('modeWrap').hidden=!(ingame&&practice);
+  $('pause').hidden=!ingame||teamMode;$('restart').hidden=!ingame||teamMode;$('copyLink').hidden=!!practice;
+  $('dashBtn').textContent=v==='dash'?'Back':'My games';
+}
+function startPractice(mode){
+  practice=mode;online=false;teamMode=false;$('mode').value=mode;$('roomCode').textContent='Practice';$('comp').textContent='practice';$('roomState').textContent='Not ranked';
+  newGame();setView('game');
+}
+function goCreate(){
+  if(!session){pendingCreate=true;return showAuth('register')}
+  setView('dash');renderDash();
+}
 /* ---------- accounts ---------- */
 function renderAcct(){
-  $('acctBtn').textContent=session?`Log out (${profile?.display_name||'player'})`:'Log in or register';
+  $('acctBtn').textContent=session?`Log out (${profile?.display_name||'player'})`:'Log in';
   $('dashBtn').hidden=!session;
-  $('dashBtn').textContent=profile?.role==='teacher'?'Teacher dashboard':'My games';
   const p=$('player');p.disabled=!!profile;
   if(profile){myName=profile.display_name;p.value=myName;$('teamName').textContent=myName}
 }
@@ -944,71 +1006,78 @@ async function loadProfile(){
 }
 function showAuth(mode='login'){
   const reg=mode==='register',b=$('authBox');
-  b.innerHTML=`<form class="authcard" id="authForm" novalidate><h2>${reg?'Register':'Log in'}</h2>
-  ${reg?`<label for="aName">Player name<input id="aName" maxlength="24" autocomplete="nickname" required></label>`:''}
+  b.innerHTML=`<form class="authcard" id="authForm" novalidate><h2>${reg?'Create your account':'Log in'}</h2><p style="margin:0">${reg?'One account does everything: create games, join games and keep your history.':'Welcome back.'}</p>
+  ${reg?`<label for="aName">Your name<input id="aName" maxlength="24" autocomplete="nickname" required></label>`:''}
   <label for="aEmail">Email<input id="aEmail" type="email" autocomplete="email" required></label>
   <label for="aPass">Password<input id="aPass" type="password" minlength="6" autocomplete="${reg?'new-password':'current-password'}" required></label>
-  ${reg?`<div class="seg" role="radiogroup" aria-label="Account type"><label for="aPlayer"><input id="aPlayer" type="radio" name="aRole" value="player" checked> Player</label><label for="aTeacher"><input id="aTeacher" type="radio" name="aRole" value="teacher"> Teacher</label></div>`:''}
   <p class="autherr" id="aErr" hidden></p>
-  <div class="authrow"><button class="btn" type="submit">${reg?'Create account':'Log in'}</button><button class="btn alt" id="aSwap" type="button">${reg?'I have an account':'New here? Register'}</button><button class="btn alt" id="aClose" type="button">Close</button></div></form>`;
-  b.hidden=false;$('aSwap').onclick=()=>showAuth(reg?'login':'register');$('aClose').onclick=()=>{b.hidden=true};
+  <div class="authrow"><button class="btn" type="submit">${reg?'Create account':'Log in'}</button><button class="btn alt" id="aSwap" type="button">${reg?'I have an account':'Create an account'}</button><button class="btn alt" id="aClose" type="button">Close</button></div></form>`;
+  b.hidden=false;$('aSwap').onclick=()=>showAuth(reg?'login':'register');$('aClose').onclick=()=>{b.hidden=true;pendingCreate=false};
   $('authForm').onsubmit=async e=>{
     e.preventDefault();const err=$('aErr');err.hidden=true;
     const email=$('aEmail').value.trim(),password=$('aPass').value,name=reg?cleanName($('aName').value):'';
     if(!email||password.length<6||(reg&&!name)){err.textContent='Fill in every field. Passwords need at least 6 characters.';err.hidden=false;return}
     try{
-      const j=reg?await authFetch('signup',{email,password,data:{display_name:name,role:document.querySelector('[name=aRole]:checked').value}}):await authFetch('token?grant_type=password',{email,password});
+      const j=reg?await authFetch('signup',{email,password,data:{display_name:name,role:'player'}}):await authFetch('token?grant_type=password',{email,password});
       if(!j.access_token){err.textContent='Account created. Check your email to confirm it, then log in.';err.hidden=false;return}
-      setSession(j);await loadProfile();b.hidden=true;report();if(!$('dash').hidden)renderDash();
+      setSession(j);await loadProfile();b.hidden=true;if(T)report();if(pendingCreate){pendingCreate=false;goCreate()}else if(viewNow==='dash')renderDash();
     }catch(x){err.textContent=x.message;err.hidden=false}
   };
   $(reg?'aName':'aEmail').focus();
 }
 const money2=v=>'$'+money(+v);
 function roomSummary(r){return `${({local:'Local info',pos:'Shared sales',full:'Full visibility'})[r.visibility]}, ${r.lead_time} wk lead time, ${r.heat==='none'?'no police':r.heat+' police'}, ${({spike:'surprise spike',step:'classic step',noisy:'volatile'})[r.demand]} demand, ${r.weeks} weeks, ${r.order_secs}s orders`}
+function settingsFields(r={}){
+  const v={name:r.name??'Section E, round 1',visibility:r.visibility??'local',lead_time:r.lead_time??2,heat:r.heat??'spicy',demand:r.demand??'spike',weeks:r.weeks??42,order_secs:r.order_secs??20,hold_cost:r.hold_cost??.5,back_cost:r.back_cost??1,bots:r.bots??'mixed',require_account:r.require_account??false,play_style:r.play_style??'team',max_teams:r.max_teams??40};
+  const sel=(n,l,o)=>`<label>${l}<select name="${n}">${o.map(([x,t])=>`<option value="${x}" ${String(v[n])===String(x)?'selected':''}>${t}</option>`).join('')}</select></label>`,num=(n,l,a,c,st=1)=>`<label>${l}<input name="${n}" type="number" min="${a}" max="${c}" step="${st}" value="${v[n]}"></label>`;
+  return `<label>Game name<input name="name" maxlength="60" value="${esc(v.name)}"></label>
+   ${sel('play_style','How people play',[['team','Live teams of 4'],['solo','Everyone solo with bots']])}
+   <details><summary>More settings</summary><div class="more">
+   ${sel('visibility','Information',[['local','Each player sees only their own'],['pos','Everyone sees customer demand'],['full','Everyone sees everything']])}
+   ${sel('lead_time','Lead time',[[2,'2 weeks'],[1,'1 week']])}
+   ${sel('heat','Police and chaos',[['none','None'],['chill','Chill'],['spicy','Spicy'],['narcos','Full Narcos']])}
+   ${sel('demand','Customer demand',[['spike','Surprise spikes'],['step','Classic step'],['noisy','Volatile']])}
+   ${sel('weeks','Weeks',[[42,'42'],[36,'36'],[24,'24']])}
+   ${num('order_secs','Seconds per order',10,120)}${num('hold_cost','Holding cost per bag',0,10,.1)}${num('back_cost','Backlog cost per bag',0,10,.1)}
+   ${sel('bots','Bots',[['mixed','Average'],['smart','Disciplined expert'],['panic','Panicky rookie']])}
+   ${num('max_teams','Maximum teams',1,49)}
+   ${sel('require_account','Who can join',[['false','Anyone with the code'],['true','Only people with an account']])}
+   </div></details>`;
+}
+function readSettings(f){
+  const g=n=>f.elements[n].value,cl=(n,a,c,d)=>Math.min(c,Math.max(a,Number.isFinite(+g(n))&&g(n)!==''?+g(n):d));
+  return{p_name:g('name')||'Untitled game',p_heat:g('heat'),p_visibility:g('visibility'),p_lead_time:+g('lead_time'),p_demand:g('demand'),p_weeks:+g('weeks'),p_order_secs:cl('order_secs',10,120,20),p_hold_cost:cl('hold_cost',0,10,.5),p_back_cost:cl('back_cost',0,10,1),p_bots:g('bots'),p_require_account:g('require_account')==='true',p_play_style:g('play_style'),p_max_teams:cl('max_teams',1,49,40)};
+}
 async function renderDash(){
   const d=$('dash');d.innerHTML='<div class="dashcard"><h2>Loading</h2></div>';
   try{
-    if(profile?.role==='teacher'){
-      const rooms=await sb(`/rest/v1/rooms?owner=eq.${session.user.id}&select=*&order=created_at.desc&limit=50`);
-      const scores=rooms.length?await sb(`/rest/v1/scores?room_code=in.(${rooms.map(r=>r.code).join(',')})&select=room_code,player,role,week,team_cost,bags_lost,finished,metrics&limit=1000`):[];
-      const teams=rooms.some(r=>r.play_style==='team')?await sb(`/rest/v1/teams?room_code=in.(${rooms.map(r=>r.code).join(',')})&select=room_code,name,number,week,status,seats(player,role)&order=number&limit=500`):[];
-      d.innerHTML=`<div class="dashcard"><h2>Create a game</h2><form class="dashform" id="gameForm" novalidate>
-        <label for="gName">Game name<input id="gName" maxlength="60" value="Section E, round 1"></label>
-        <label for="gPreset">Start from a mode<select id="gPreset">${Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}</option>`).join('')}</select></label>
-        <label for="gVis">Information<select id="gVis"><option value="local">Local only</option><option value="pos">Shared sales data</option><option value="full">Full visibility</option></select></label>
-        <label for="gLead">Lead time<select id="gLead"><option value="2">2 weeks</option><option value="1">1 week</option></select></label>
-        <label for="gHeat">Police heat<select id="gHeat"><option value="none">None</option><option value="chill">Chill</option><option value="spicy">Spicy</option><option value="narcos">Full Narcos</option></select></label>
-        <label for="gDemand">Demand<select id="gDemand"><option value="spike">Surprise spikes</option><option value="step">Classic step</option><option value="noisy">Volatile</option></select></label>
-        <label for="gWeeks">Weeks<select id="gWeeks"><option>42</option><option>36</option><option>24</option></select></label>
-        <label for="gSecs">Seconds per order<input id="gSecs" type="number" min="10" max="120" value="20"></label>
-        <label for="gHold">Holding cost per bag<input id="gHold" type="number" min="0" max="10" step="0.1" value="0.5"></label>
-        <label for="gBack">Backlog cost per bag<input id="gBack" type="number" min="0" max="10" step="0.1" value="1"></label>
-        <label for="gBots">Bot teammates<select id="gBots"><option value="mixed">Average</option><option value="smart">Disciplined expert</option><option value="panic">Panicky rookie</option></select></label>
-        <label for="gStyle">How people play<select id="gStyle"><option value="team">Live teams of 4</option><option value="solo">Solo with bots</option></select></label>
-        <label for="gMax">Maximum teams<input id="gMax" type="number" min="1" max="49" value="40"></label>
-        <label for="gReq">Who can score<select id="gReq"><option value="0">Anyone with the code</option><option value="1">Registered players only</option></select></label>
-        <button class="btn" type="submit">Create game and get a code</button><p class="autherr" id="gErr" hidden></p></form></div>
-        <div class="dashcard"><h2>Your games</h2>${rooms.length?'':'<p>No games yet. Create one and share the code with your class.</p>'}${rooms.map(r=>gameCard(r,scores.filter(x=>x.room_code===r.code),teams.filter(x=>x.room_code===r.code))).join('')}</div>`;
-      const fill=()=>{const p={...BASE,...PRESETS[$('gPreset').value]};$('gVis').value=p.visibility;$('gLead').value=p.lead;$('gHeat').value=p.heat;$('gDemand').value=p.demand;$('gWeeks').value=p.weeks};
-      $('gPreset').onchange=fill;fill();
-      $('gameForm').onsubmit=async e=>{e.preventDefault();try{
-        await sb('/rest/v1/rpc/create_game2',{method:'POST',body:JSON.stringify({p_play_style:$('gStyle').value,p_max_teams:Math.min(49,Math.max(1,+$('gMax').value||40)),p_name:$('gName').value||'Untitled game',p_heat:$('gHeat').value,p_visibility:$('gVis').value,p_lead_time:+$('gLead').value,p_demand:$('gDemand').value,p_weeks:+$('gWeeks').value,p_order_secs:Math.min(120,Math.max(10,+$('gSecs').value||20)),p_hold_cost:Math.min(10,Math.max(0,+$('gHold').value||0)),p_back_cost:Math.min(10,Math.max(0,+$('gBack').value||0)),p_bots:$('gBots').value,p_require_account:$('gReq').value==='1'})});renderDash()
-      }catch(x){$('gErr').textContent=x.message;$('gErr').hidden=false}};
-      d.dataset.csv=JSON.stringify(scores);
-    }else{
-      const mine=await sb(`/rest/v1/scores?user_id=eq.${session.user.id}&select=room_code,role,week,team_cost,finished,metrics,updated_at&order=updated_at.desc&limit=100`);
-      const seats=await sb(`/rest/v1/seats?user_id=eq.${session.user.id}&select=role,teams(name,room_code,week,status)&limit=100`);
-      d.innerHTML=`<div class="dashcard"><h2>My games</h2>${mine.length?`<div class="tablewrap"><table><thead><tr><th>Game</th><th>Role</th><th>Team cost</th><th>Fill rate</th><th>Bullwhip</th><th>Week</th></tr></thead><tbody>${mine.map(g=>`<tr><td>${esc(g.room_code)}</td><td>${esc(TIERS[g.role]?.role??'')}</td><td>${money(+g.team_cost)}</td><td>${g.metrics?.fill!=null?Math.round(g.metrics.fill*100)+'%':'-'}</td><td>${g.metrics?.bullwhip??'-'}</td><td>${g.finished?'Done':g.week}</td></tr>`).join('')}</tbody></table></div>`:'<p>No solo games yet. Enter a game code above and place your first order.</p>'}${seats.length?`<h3>Team games</h3><div class="tablewrap"><table><thead><tr><th>Game</th><th>Team</th><th>Role</th><th>Week</th></tr></thead><tbody>${seats.map(x=>`<tr><td>${esc(x.teams?.room_code)}</td><td>${esc(x.teams?.name)}</td><td>${esc(TIERS[x.role]?.role??'')}</td><td>${x.teams?.status==='done'?'Done':x.teams?.week}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`;
-    }
+    const uid=session.user.id,rooms=await sb(`/rest/v1/rooms?owner=eq.${uid}&select=*&order=created_at.desc&limit=100`);
+    const inList=rooms.map(r=>r.code).join(',');
+    const scores=rooms.length?await sb(`/rest/v1/scores?room_code=in.(${inList})&select=room_code,player,role,week,team_cost,bags_lost,finished,metrics&limit=1000`):[];
+    const teams=rooms.some(r=>r.play_style==='team')?await sb(`/rest/v1/teams?room_code=in.(${inList})&select=room_code,name,number,week,status,seats(player,role)&order=number&limit=500`):[];
+    const url=lastCreated?inviteURL(lastCreated):'';
+    d.innerHTML=`${lastCreated?`<div class="created"><div><div>Your game is ready. Share this code:</div><span class="gamecode">${esc(lastCreated)}</span></div><span class="linktext">${esc(url)}</span><div class="authrow"><button class="btn" type="button" data-act="copy" data-code="${esc(lastCreated)}">Copy invite link</button><a class="btn alt" href="${esc(url)}">Play this game</a></div></div>`:''}
+      <div class="dashcard"><h2>Create a game</h2><p style="margin:0">Pick a starting point. You can fine-tune it under More settings.</p>
+      <form class="dashform" id="gameForm" novalidate><label>Starting point<select id="gPreset">${Object.entries(PRESETS).map(([k,p])=>`<option value="${k}">${p.label}</option>`).join('')}</select></label>${settingsFields()}
+      <button class="btn" type="submit">Create game</button><p class="autherr" id="gErr" hidden></p></form></div>
+      <div class="dashcard"><h2>Games you run</h2>${rooms.length?'':'<p>Games you create show up here with their results and settings.</p>'}${rooms.map(r=>gameCard(r,scores.filter(x=>x.room_code===r.code),teams.filter(x=>x.room_code===r.code))).join('')}</div>
+      <div class="dashcard"><h2>Games you played</h2><div id="playedBox">Loading</div></div>`;
+    d.dataset.csv=JSON.stringify(scores);
+    const f=$('gameForm');$('gPreset').onchange=()=>{const p={...BASE,...PRESETS[$('gPreset').value]};f.elements.visibility.value=p.visibility;f.elements.lead_time.value=p.lead;f.elements.heat.value=p.heat;f.elements.demand.value=p.demand;f.elements.weeks.value=p.weeks};
+    historyHTML().then(h=>{const b=$('playedBox');if(b)b.innerHTML=h});
   }catch(x){d.innerHTML=`<div class="dashcard"><h2>Could not load this</h2><p>${esc(x.message)}</p></div>`}
 }
 function gameCard(r,list,teams=[]){
   const sorted=[...list].sort((a,b)=>(b.finished-a.finished)||a.team_cost-b.team_cost),done=sorted.filter(x=>x.finished),max=Math.max(1,...done.map(x=>+x.team_cost)),avg=done.length?done.reduce((a,x)=>a+ +x.team_cost,0)/done.length:0;
+  const fin=done.filter(x=>x.metrics?.fill!=null),mean=k=>fin.length?fin.reduce((a,x)=>a+ +x.metrics[k],0)/fin.length:null;
+  const stats=done.length?`<div class="kpis">${[['Finished',done.length],['Average cost',money2(avg)],['Best cost',money2(done[0].team_cost)],['Average fill rate',mean('fill')==null?'-':Math.round(mean('fill')*100)+'%'],['Average bullwhip',mean('bullwhip')==null?'-':mean('bullwhip').toFixed(1)+'x']].map(([l,v])=>`<div class="kpi" style="background:var(--haze-soft)"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`:'';
+  const locked=list.length>0||teams.some(t=>t.status!=='lobby');
   return `<article class="dashcard" style="background:var(--paper)"><div class="gamehead"><div><span class="gamecode">${esc(r.code)}</span> <b>${esc(r.name||'Untitled game')}</b></div><div class="authrow">
-    <button class="btn alt" type="button" data-act="copy" data-code="${esc(r.code)}">Copy invite link</button>${r.play_style==='team'?`<button class="btn" type="button" data-act="startall" data-code="${esc(r.code)}">Start all teams</button>`:''}<button class="btn alt" type="button" data-act="csv" data-code="${esc(r.code)}">Export CSV</button><button class="btn alt" type="button" data-act="${r.status==='open'?'close':'open'}" data-code="${esc(r.code)}">${r.status==='open'?'Close game':'Reopen game'}</button></div></div>
+    <a class="btn alt" href="${esc(inviteURL(r.code))}">Play</a><button class="btn alt" type="button" data-act="copy" data-code="${esc(r.code)}">Copy invite link</button>${r.play_style==='team'?`<button class="btn" type="button" data-act="startall" data-code="${esc(r.code)}">Start all teams</button>`:''}<button class="btn alt" type="button" data-act="csv" data-code="${esc(r.code)}">Export CSV</button><button class="btn alt" type="button" data-act="${r.status==='open'?'close':'open'}" data-code="${esc(r.code)}">${r.status==='open'?'Close game':'Reopen game'}</button></div></div>
     <p style="margin:0">${r.play_style==='team'?`Live teams, up to ${r.max_teams}. ${teams.length} teams, ${teams.reduce((a,t)=>a+t.seats.length,0)} players. `:'Solo with bots. '}${esc(roomSummary(r))}. ${list.length} scored, ${done.length} finished${done.length?`, average team cost ${money2(avg)}`:''}.</p>
     ${teams.length?`<div class="tablewrap"><table><thead><tr><th>Team</th><th>Status</th><th>Week</th><th>Players</th></tr></thead><tbody>${teams.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.status)}</td><td>${t.week}</td><td>${t.seats.map(x=>esc(x.player)).join(', ')}</td></tr>`).join('')}</tbody></table></div>`:''}
+    ${stats}
+    <details><summary>Settings</summary>${locked?'<p>This game has started, so its settings are locked.</p>':`<form class="dashform editForm" data-code="${esc(r.code)}" novalidate>${settingsFields(r)}<button class="btn" type="submit">Save settings</button></form>`}</details>
     ${done.slice(0,12).map(x=>`<div class="barrow"><span>${esc(x.player)}</span><i style="width:${x.team_cost/max*100}%"></i><span>${money(+x.team_cost)}</span></div>`).join('')}
     ${sorted.length?`<div class="tablewrap"><table><thead><tr><th>Player</th><th>Role</th><th>Team cost</th><th>Fill rate</th><th>Bullwhip</th><th>Bags lost</th><th>Week</th><th></th></tr></thead><tbody>${sorted.map(x=>`<tr><td>${esc(x.player)}</td><td>${esc(TIERS[x.role]?.role??'')}</td><td>${money(+x.team_cost)}</td><td>${x.metrics?.fill!=null?Math.round(x.metrics.fill*100)+'%':'-'}</td><td>${esc(x.metrics?.bullwhip??'-')}</td><td>${x.bags_lost}</td><td>${x.finished?'Done':x.week}</td><td><button class="btn alt" type="button" data-act="remove" data-code="${esc(r.code)}" data-player="${esc(x.player)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:''}</article>`;
 }
@@ -1018,19 +1087,22 @@ function exportCSV(code){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`mary-jane-${code}.csv`;a.click();URL.revokeObjectURL(a.href);
 }
 function boardHTML(){
+  if(practice)return '<div class="tabhead">Leaderboard</div><p class="note" style="padding-top:10px">Practice games are not ranked. Join a game to compete.</p>';
   const head=`<div class="tabhead">Room ${esc(roomCode)} leaderboard</div>`;
   if(!online)return head+`<p class="note" style="padding-top:10px">The class scoreboard is offline, so only bot teams show here.</p>`;
   if(!board.length)return head+`<p class="note" style="padding-top:10px">Nobody has scored here yet. Submit one order and you're on the board.</p>`;
   return head+`<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Player</th><th>Role</th><th>Team Cost</th><th>Week</th></tr></thead><tbody>${board.map((r,i)=>`<tr class="${r.player===(teamInfo?.name||myName)?'you':''}"><td>${i+1}</td><td>${esc(r.player)}</td><td>${teamMode?'Team':esc(TIERS[r.role]?.role??'')}</td><td>${money(+r.team_cost)}</td><td>${r.finished?'Done':r.week}</td></tr>`).join('')}</tbody></table></div>`;
 }
 async function boot(){
+  const hasRoom=new URLSearchParams(location.search).has('room');
   for(const k of ['name','token','session']){const old=load('e'+'weed_'+k);if(old&&!load('mj_'+k))store('mj_'+k,old)}
   roomCode=(new URLSearchParams(location.search).get('room')||'KUSH').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)||'KUSH';
   myName=load('mj_name')||`Stoner ${100+Math.floor(Math.random()*900)}`;store('mj_name',myName);
   myToken=load('mj_token')||crypto.randomUUID();store('mj_token',myToken);
   $('player').value=myName;$('teamName').textContent=myName;
   try{const v=JSON.parse(load('mj_session')||'null');if(v?.refresh_token)session=v}catch{}
-  if(session)await loadProfile();
+  if(session)await loadProfile();else renderAcct();
+  if(!hasRoom){setView('home');return}
   let missing=false;
   try{
     let rows=await sb(`/rest/v1/rooms?code=eq.${roomCode}&select=*`);
@@ -1042,9 +1114,8 @@ async function boot(){
     roomSeed=Math.floor(Math.random()*1e9);$('roomState').textContent='Scoreboard offline, playing solo';
   }
   $('roomCode').textContent=roomCode;$('comp').textContent='mj-'+roomCode.toLowerCase();
-  newGame();await fetchBoard();if(missing)$('roomState').textContent='Code not found. You are in KUSH.';
+  newGame();setView('game');await fetchBoard();if(missing)$('roomState').textContent='Code not found. You are in KUSH.';
   if(teamMode){
-    ['restart','pause'].forEach(id=>{$(id).hidden=true});$('mode').closest('label').hidden=true;
     $('lobby').addEventListener('click',e=>{if(e.target.id==='joinTeam')joinTeam();if(e.target.id==='startTeam')sb('/rest/v1/rpc/start_team',{method:'POST',body:JSON.stringify({p_team:teamId,p_token:myToken})}).then(sync)});
     if(load('mj_team_'+roomCode))await joinTeam();else renderLobby();
   }
