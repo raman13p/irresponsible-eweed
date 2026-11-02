@@ -71,6 +71,8 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .howto{background:var(--paper);padding:5px 10px;font-size:13.5px}
 .howto summary{cursor:pointer;font-weight:700}
 .howto ol{margin:6px 0;padding-left:20px}
+.tiprow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--paper);padding:7px 10px}
+.tiprow small{color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px;padding:8px}
 .kpi{background:var(--paper);padding:7px 9px}
 .kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
@@ -296,6 +298,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
   <div class="game" id="gameView">
     <div class="left" id="app-hints">
       <section id="lobby" class="dashcard" hidden aria-label="Team lobby"></section>
+      <section id="copView" class="dashcard" hidden aria-label="Police desk"></section>
       <div class="pausebanner" id="pausedNote" hidden>Game paused by the host</div>
       <div id="board"></div>
       <div id="statusbar" role="status">Place your order</div>
@@ -306,7 +309,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
         <ul id="log" aria-live="polite"></ul>
       </section>
     </div>
-    <div class="right">
+    <div class="right" id="rightCol">
       <section class="card">
         <h2>Results Summary</h2>
         <dl class="res">
@@ -351,6 +354,7 @@ const PRESETS={
  basic2:{group:'Basic simulations',label:'Game 2: Full Information',note:'Classic beer game. Everyone sees everything.',heat:'none',demand:'step',visibility:'full',weeks:36},
  basic3:{group:'Basic simulations',label:'Game 3: Shared Sales Data',note:'Classic beer game. Everyone sees customer demand.',heat:'none',demand:'step',visibility:'pos',weeks:36},
  basic4:{group:'Basic simulations',label:'Game 4: Short Lead Time',note:'Classic beer game with 1-week delays.',heat:'none',demand:'step',lead:1,weeks:36},
+ cop:{label:'Be the Police',note:'Bots run the chain. You raid on tips.',heat:'chill',bots:'panic',copSolo:true},
  light:{label:'Light Disruptions',note:'Only a few small bumps. Good for learning.',heat:'chill'},
  narco:{label:'Narco Classic',note:'Local information, police and chaos on.',heat:'spicy'},
  full:{label:'Full Visibility',note:'Everyone sees all stock, orders and sales.',visibility:'full'},
@@ -475,6 +479,7 @@ function applyChanges(T,w){
     if(key==='heat'){liveHeat=val;line=`Host changed police heat to ${NICE[val]}.`}
     if(key==='visibility'){cfg.visibility=val;line=`Host changed information to ${NICE[val]}.`}
     if(key==='bots'){MATE=MATES[val]||MATE;line=`Host changed bots to ${NICE[val]}.`}
+    if(key==='spike'&&val.startsWith('raid:')){EXTRA[w]=[...(EXTRA[w]||[]),{type:'copraid',tier:+val.slice(5)}];continue}
     if(key==='spike'&&val==='fbi'){EXTRA[w]=[...(EXTRA[w]||[]),{type:'fbi',tier:(w*7+(T.fbiCount=(T.fbiCount||0)+1))%4,weeks:2}];continue}
     if(key==='spike'){T.dem.push({delta:+val,until:w+3});T.news.push({type:'fourtwenty',tier:0,major:true,bad:false,big:'SURPRISE RUSH!',title:'The host just dropped a rush',body:'Demand jumps for the next three weeks.'});continue}
     T.news.push({type:'host',major:false,bad:false,line});
@@ -504,6 +509,11 @@ function applyEvents(T,w,EV){
       T.bonus=e.extra;n.major=false;n.bad=false;n.line=`A music festival rolled into town. ${e.extra} extra stoners at Lil' Dime's bench.`;
     }else if(e.type==='lucky'){
       T.t[e.tier].inv+=8;n.major=false;n.bad=false;n.line=`${TIERS[e.tier].name} found 8 bags in an old jacket.`;
+    }else if(e.type==='copraid'){
+      const t=T.t[e.tier],hit=t.inv>=10,q=hit?Math.ceil(t.inv*.7):0;t.inv-=q;T.lost+=q;T.copBags=(T.copBags||0)+q;T.copMiss=(T.copMiss||0)+(hit?0:1);
+      n.type='tipoff';n.qty=q;n.major=e.tier===me&&!copMode;n.copResult=hit;
+      n.title=hit?`Police raided ${TIERS[e.tier].name}`:`Police raided ${TIERS[e.tier].name} and found nothing`;n.body=hit?`Someone talked. ${q} bags were seized.`:'The tip was bad. Nothing worth taking.';
+      n.line=`${n.title}. ${hit?q+' bags seized.':'Nothing worth taking.'}`;(T.copLog=T.copLog||[]).unshift(`Week ${w}: ${n.line}`);
     }else if(e.type==='fbi'){
       const t=T.t[e.tier],q=t.inv;t.inv=0;T.lost+=q;t.jail=Math.max(t.jail,e.weeks||2);t.fine+=BAIL;n.qty=q;
       n.title=`The FBI found ${TIERS[e.tier].name}'s stash`;n.body=`All ${q} bags are gone, and ${TIERS[e.tier].name} is in jail for ${e.weeks||2} weeks. No shipping, no ordering, and $${BAIL} in bail.`;
@@ -629,7 +639,7 @@ let MATE=MATES.mixed,cfg={...BASE},roomCfg={...BASE,label:'Narco Classic'},pract
 
 /* ---------- state + ui ---------- */
 let played={},lastReview=null,historyCache='';
-let hintsOn=load('mj_hints')!=='off';
+let hintsOn=load('mj_hints')!=='off',copMode=false;
 let teamMode=false,teamId=null,teamInfo=null,seatsBy={},submitted=false,skew=0,comicStamp=0,lastTick=0;
 let roomCode='KUSH',roomSeed=0,myName='',myToken='',T,EV,me=2,heat='spicy',week=5,remain=WEEK_SECS,paused=false,busy=false,done=false,tab='Order',queue=[],botRuns=[],logRows=[];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -640,7 +650,8 @@ function newGame(){
   cfg=practice?{...BASE,...PRESETS[practice]}:{...roomCfg};
   LAST=cfg.weeks;HOLD=+cfg.hold;BACK=+cfg.back;WEEK_SECS=cfg.secs;LEAD=cfg.lead;heat=cfg.heat;MATE=MATES[cfg.bots]||MATES.mixed;
   DEM=makeDemand(roomSeed,cfg.demand);EV=makeEvents(roomSeed,heat);T=makeTeam();
-  EVH=teamMode?Object.fromEntries(Object.keys(HEAT).map(h=>[h,makeEvents(roomSeed,h)])):{};
+  if(!teamMode)copMode=!!cfg.copSolo;CHANGES=[];liveHeat=cfg.heat;T.live=copMode&&!teamMode;$('board').hidden=false;$('rightCol').hidden=false;$('statusbar').hidden=false;
+  EVH=teamMode||copMode?Object.fromEntries(Object.keys(HEAT).map(h=>[h,makeEvents(roomSeed,h)])):{};
   botRuns=BOTS.map(([name,p])=>{const B=makeTeam();for(let w=1;w<=LAST;w++){openWeek(B,w,EV);closeWeek(B,{},p)}return{name,cost:B.cost}});
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
   played={};lastReview=null;week=5;done=false;paused=false;busy=false;queue=[];logRows=[];tab='Order';
@@ -663,7 +674,7 @@ function startWeek(){
   for(const n of T.news){
     const line=n.line||`${n.title}. ${n.body}`;
     say(`Wk ${week}: ${line}`,n.bad);
-    if(n.major)queue.push(n);
+    if(n.major&&(!copMode||n.type==='fourtwenty'))queue.push(n);
   }
   render();mcSay();if(!replaying)momentChecks();showNext();
   if(teamMode&&isLocked()&&!submitted)submitTeam();
@@ -924,8 +935,9 @@ function renderTab(){
   }
   $('tabbody').innerHTML=h;
 }
-function render(){renderBoard();renderResults();renderTab();$('statusbar').textContent=done?'Game over. Lawyer on line one.':isLocked()?'Your hands are tied this week':teamMode&&submitted?'Order in. Waiting for your team.':'Place your order'}
+function render(){renderCop();if(copMode)return;renderBoard();renderResults();renderTab();$('statusbar').textContent=done?'Game over. Lawyer on line one.':isLocked()?'Your hands are tied this week':teamMode&&submitted?'Order in. Waiting for your team.':'Place your order'}
 function finishGame(){
+  if(copMode){done=true;busy=false;render();const b=(T.copBags||0)-15*(T.copMiss||0);queue=[];queue.push({type:'done',song:SNOOP,tier:2,title:`Final police score: ${b}`,body:`You seized ${T.copBags||0} bags with ${T.copMiss||0} bad raids.`});return showNext()}
   done=true;busy=false;tab='Debrief';saveReview();report();render();
   const place=ranks().findIndex(r=>r.you)+1,who=teamInfo?.name||'Team420';
   queue.push({type:'done',song:SNOOP,tier:me,title:`${who} finished ${place} of ${BOTS.length+1}`,body:`Team cost: $${money(T.cost.at(-1))}. Police took ${T.lost} bags and shrinkage took ${T.shrink}. Check the debrief for the bullwhip damage.`});
@@ -946,6 +958,7 @@ function submit(){
   };
   go(0);
 }
+$('copView').addEventListener('click',e=>{const b=e.target.closest('[data-raid]');if(b)copRaid(+b.dataset.raid);if(e.target.closest('[data-copnext]'))copNext()});
 $('app-hints').addEventListener('click',e=>{const b=e.target.closest('[data-hints]');if(!b)return;hintsOn=b.dataset.hints==='on';store('mj_hints',hintsOn?'on':'off');renderBoard()});
 $('board').addEventListener('submit',e=>{e.preventDefault();submit()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab();if(tab==='My Games')historyHTML().then(h=>{historyCache=h;if(tab==='My Games')renderTab()})}});
@@ -971,8 +984,8 @@ $('dash').addEventListener('change',async e=>{const x=e.target;
   }catch(y){const m=$('ctlMsg');if(m)m.textContent=y.message}});
 $('dash').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
   try{
-    if(f.id==='gameForm'){lastCreated=await sb('/rest/v1/rpc/create_game2',{method:'POST',body:JSON.stringify(readSettings(f))});renderDash();scrollTo(0,0)}
-    else if(f.classList.contains('editForm')){await sb('/rest/v1/rpc/update_game',{method:'POST',body:JSON.stringify({p_code:f.dataset.code,...readSettings(f)})});renderDash()}
+    if(f.id==='gameForm'){lastCreated=await sb('/rest/v1/rpc/create_game2',{method:'POST',body:JSON.stringify(readSettings(f))});await sb('/rest/v1/rpc/set_police_seat',{method:'POST',body:JSON.stringify({p_code:lastCreated,p_on:f.elements.police_seat.value==='true'})});renderDash();scrollTo(0,0)}
+    else if(f.classList.contains('editForm')){await sb('/rest/v1/rpc/update_game',{method:'POST',body:JSON.stringify({p_code:f.dataset.code,...readSettings(f)})});await sb('/rest/v1/rpc/set_police_seat',{method:'POST',body:JSON.stringify({p_code:f.dataset.code,p_on:f.elements.police_seat.value==='true'})});renderDash()}
   }catch(x){const g=$('gErr');if(g){g.textContent=x.message;g.hidden=false}}});
 $('dash').addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.dataset.code,a=b.dataset.act;
   if(a==='copy'){const u=inviteURL(c);try{await navigator.clipboard.writeText(u);b.textContent='Copied'}catch{b.textContent=u}return}
@@ -1005,11 +1018,11 @@ $('role').addEventListener('change',e=>{me=+e.target.value;newGame()});
 $('player').addEventListener('change',e=>{myName=cleanName(e.target.value)||myName;e.target.value=myName;store('mj_name',myName);$('teamName').textContent=myName;report()});
 $('copyLink').addEventListener('click',async e=>{const b=e.currentTarget,url=inviteURL(roomCode);try{await navigator.clipboard.writeText(url);b.textContent='Copied'}catch{b.textContent=url}setTimeout(()=>b.textContent='Copy invite link',2500)});
 setInterval(()=>{
-  if(!T||(viewNow!=='game'&&!teamMode))return;
+  if(!T||(viewNow!=='game'&&!teamMode)||(copMode&&!teamMode))return;
   if(teamMode){
     if(!teamInfo||teamInfo.status!=='playing'||done||!teamInfo.deadline)return;
     remain=Math.max(0,Math.ceil((Date.parse(teamInfo.deadline)-(Date.now()+skew))/1000));$('time').textContent=remain;
-    if(remain<=0){if(!submitted)submitTeam();if(Date.now()-lastTick>2500){lastTick=Date.now();sb('/rest/v1/rpc/tick_team',{method:'POST',body:JSON.stringify({p_team:teamId,p_week:week})}).then(sync).catch(()=>{})}}
+    if(remain<=0){if(!submitted&&!copMode)submitTeam();if(Date.now()-lastTick>2500){lastTick=Date.now();sb('/rest/v1/rpc/tick_team',{method:'POST',body:JSON.stringify({p_team:teamId,p_week:week})}).then(sync).catch(()=>{})}}
     return;
   }
   if(paused||busy||done||!$('comic').hidden)return;
@@ -1050,6 +1063,7 @@ async function sb(path,opts={}){
   return r.json();
 }
 function reportTeam(){
+  if(copMode)return;
   const leader=Math.min(...Object.keys(seatsBy).map(Number));
   if(!(done||leader===me)||!T.cost.length)return;
   const k=kpi(T.t[me]);
@@ -1077,11 +1091,11 @@ async function fetchBoard(){
 function renderLobby(msg=''){
   const l=$('lobby');
   if(!teamId){
-    l.hidden=false;l.innerHTML=`<h2>Live team game</h2><p>${esc(msg)||'Join to get a random role on a team of four. Bots fill any empty seats.'}</p><button class="btn" id="joinTeam" type="button">Join a team</button>`;
+    l.hidden=false;l.innerHTML=`<h2>Live team game</h2><p>${esc(msg)||'Join to get a random role on a team of four. Bots fill any empty seats.'}</p><div class="ctlrow"><button class="btn" id="joinTeam" type="button">Join a team</button>${roomCfg.police?'<button class="btn alt" id="joinCop" type="button">Play as police</button>':''}</div>`;
     return;
   }
   if(teamInfo?.status==='lobby'){
-    l.hidden=false;l.innerHTML=`<h2>${esc(teamInfo.name)}</h2><p>You are ${esc(TIERS[me].role)}. ${Object.keys(seatsBy).length} of 4 seats filled. Bots play any empty seat.</p><div class="seatrow">${[3,2,1,0].map(i=>`<div class="kpi"><b>${esc(seatsBy[i]||'Open')}</b><span>${TIERS[i].role}</span></div>`).join('')}</div><button class="btn" id="startTeam" type="button">Start now</button>`;
+    l.hidden=false;l.innerHTML=`<h2>${esc(teamInfo.name)}</h2><p>${copMode?'You are the police for this team.':`You are ${esc(TIERS[me].role)}.`} ${Object.keys(seatsBy).length} of 4 seats filled. Bots play any empty seat.${teamInfo.cop?` Police: ${esc(teamInfo.cop)}.`:''}</p><div class="seatrow">${[3,2,1,0].map(i=>`<div class="kpi"><b>${esc(seatsBy[i]||'Open')}</b><span>${TIERS[i].role}</span></div>`).join('')}</div>${copMode?'<p>Waiting for the team or host to start.</p>':'<button class="btn" id="startTeam" type="button">Start now</button>'}`;
     return;
   }
   l.hidden=true;
@@ -1101,7 +1115,7 @@ function connectLive(){
   setInterval(()=>{if(!document.hidden&&!done)sync()},10000);
 }
 let syncing=false,changeCount=0;
-async function sync(){
+async function sync(force){
   if(!teamId||syncing)return;syncing=true;
   try{
     const j=await sb('/rest/v1/rpc/get_team',{method:'POST',body:JSON.stringify({p_team:teamId})});
@@ -1111,9 +1125,9 @@ async function sync(){
     if(j.status==='lobby')return;
     if(j.status==='done'){if(!done)replayTo(j);return}
     const placed=j.orders.filter(o=>o[0]===j.week).length,humans=j.seats.length;
-    const ck=(j.changes||[]).length;$('pausedNote').hidden=!j.paused;
-    if(j.week!==week||!T.news||!started||ck!==changeCount){changeCount=ck;replayTo(j)}
-    else if(submitted)$('statusbar').textContent=`Order in. ${placed} of ${humans} players have ordered.`;
+    $('pausedNote').hidden=!j.paused;if(copMode&&started)renderCop();
+    if(j.week!==week||!T.news||!started)replayTo(j);
+    else if(submitted&&!copMode)$('statusbar').textContent=`Order in. ${placed} of ${humans} players have ordered.`;
   }catch{}finally{syncing=false}
 }
 let started=false;
@@ -1123,7 +1137,7 @@ function replayTo(j){
   CHANGES=j.changes||[];cfg={...roomCfg};HOLD=+cfg.hold;BACK=+cfg.back;MATE=MATES[cfg.bots]||MATES.mixed;liveHeat=cfg.heat;
   const ended=j.status==='done';if(ended)LAST=j.week;
   const stop=ended?j.week+1:j.week;
-  T=makeTeam();T.live=true;queue=[];replaying=true;
+  T=makeTeam();T.live=true;T.copBags=0;queue=[];replaying=true;
   for(let w=1;w<=4;w++){openWeek(T,w,EV);closeWeek(T,START_ORDERS,MATE)}
   played=ords;
   for(let w=5;w<stop;w++){openWeek(T,w,EV);closeWeek(T,ords[w]||{},MATE)}
@@ -1132,11 +1146,49 @@ function replayTo(j){
   week=j.week;openWeek(T,week,EV);submitted=ords[week]?.[me]!=null;logRows.length=Math.min(logRows.length,40);startWeek();report();
 }
 async function submitTeam(){
-  if(submitted||done||!teamId)return;
+  if(copMode||submitted||done||!teamId)return;
   const inp=$('orderQty');let v=parseInt(inp?.value,10);v=Number.isFinite(v)?Math.min(999,Math.max(0,v)):0;
   submitted=true;render();
   try{await sb('/rest/v1/rpc/submit_order',{method:'POST',body:JSON.stringify({p_team:teamId,p_week:week,p_token:myToken,p_qty:v})});await sync()}
   catch{submitted=false;render();$('statusbar').textContent='Order did not go through. Submit again.'}
+}
+/* ---------- police player: sees rumours, never exact numbers ---------- */
+function copTips(){
+  const r=mulberry((roomSeed^(week*4441))|0),order=[0,1,2,3].sort(()=>r()-.5);
+  return order.slice(0,3).map(i=>{
+    const fake=r()<.3,real=T.t[i].inv,guess=fake?Math.round(10+r()*70):Math.max(0,Math.round(real*(.6+r()*.8)));
+    const grade=r()<.5?'Shaky source':'Decent source';
+    return{i,guess,grade};
+  });
+}
+function renderCop(){
+  const v=$('copView');if(!copMode){v.hidden=true;return}
+  v.hidden=false;$('board').hidden=true;$('rightCol').hidden=true;$('statusbar').hidden=true;$('pausedNote').hidden=!teamInfo?.paused;
+  const raids=teamMode?(teamInfo?.changes||[]).filter(c=>String(c[2]).startsWith('raid:')):CHANGES.filter(c=>String(c[2]).startsWith('raid:'));
+  const last=raids.length?Math.max(...raids.map(c=>c[0])):0,left=6-raids.length,wait=last&&week+1-last<3,running=!done&&(!teamMode||teamInfo?.status==='playing');
+  const bags=T.copBags||0,miss=T.copMiss||0,score=bags-15*miss,can=running&&left>0&&!wait&&!teamInfo?.paused;
+  v.innerHTML=`<h2>Police desk, week ${week} of ${LAST}</h2>
+   <div class="kpis">${[['Score',score],['Bags seized',bags],['Bad raids (-15 each)',miss],['Raids left',left]].map(([l,x])=>`<div class="kpi"><b>${x}</b><span>${l}</span></div>`).join('')}</div>
+   <p style="margin:0">${done?'Game over.':wait?`Your unit is resting. Next raid is possible in ${last+3-week-1} more ${last+3-week-1===1?'week':'weeks'}.`:'A raid lands next week. Tips can be wrong, and a raid on under 10 bags counts as a bad raid.'}</p>
+   ${done?'':copTips().map(t=>`<div class="tiprow"><span><b>${TIERS[t.i].name}</b> may have about ${t.guess} bags <small>${t.grade}</small></span><button class="btn" type="button" data-raid="${t.i}" ${can?'':'disabled'}>Raid</button></div>`).join('')}
+   ${!done&&!teamMode?'<button class="btn alt" type="button" data-copnext="1">Next week</button>':''}
+   ${(T.copLog||[]).slice(0,6).map(x=>`<p style="margin:0">${esc(x)}</p>`).join('')}`;
+}
+async function copRaid(i){
+  if(!teamMode){if(CHANGES.some(c=>c[0]===week+1))return;CHANGES.push([week+1,'spike','raid:'+i]);return renderCop()}
+  try{const r=await sb('/rest/v1/rpc/cop_raid',{method:'POST',body:JSON.stringify({p_team:teamId,p_token:myToken,p_tier:i})});if(r.error)$('roomState').textContent=r.error;await sync(true)}catch{}
+}
+function copNext(){
+  closeWeek(T,{},MATE);
+  if(week>=LAST)return finishGame();
+  week++;openWeek(T,week,EV);startWeek();
+}
+async function joinPolice(){
+  try{
+    const r=await sb('/rest/v1/rpc/join_police',{method:'POST',body:JSON.stringify({p_room:roomCode,p_name:myName,p_token:myToken})});
+    if(r.error)return renderLobby(r.error);
+    teamId=r.team;copMode=true;$('role').disabled=true;store('mj_cop_'+roomCode,teamId);connectLive();await sync();
+  }catch{renderLobby('Could not join. Try again.')}
 }
 /* ---------- views ---------- */
 let viewNow='game',viewBefore='home',pendingCreate=false,lastCreated='';
@@ -1193,7 +1245,7 @@ function showAuth(mode='login'){
 const money2=v=>'$'+money(+v);
 function roomSummary(r){return `${({local:'Local info',pos:'Shared sales',full:'Full visibility'})[r.visibility]}, ${r.lead_time} wk lead time, ${r.heat==='none'?'no police':r.heat+' police'}, ${({spike:'surprise spike',step:'classic step',noisy:'volatile'})[r.demand]} demand, ${r.weeks} weeks, ${r.order_secs}s orders`}
 function settingsFields(r={}){
-  const v={name:r.name??'Section E, round 1',visibility:r.visibility??'local',lead_time:r.lead_time??2,heat:r.heat??'spicy',demand:r.demand??'spike',weeks:r.weeks??42,order_secs:r.order_secs??20,hold_cost:r.hold_cost??.5,back_cost:r.back_cost??1,bots:r.bots??'mixed',require_account:r.require_account??false,play_style:r.play_style??'team',max_teams:r.max_teams??40};
+  const v={name:r.name??'Section E, round 1',visibility:r.visibility??'local',lead_time:r.lead_time??2,heat:r.heat??'spicy',demand:r.demand??'spike',weeks:r.weeks??42,order_secs:r.order_secs??20,hold_cost:r.hold_cost??.5,back_cost:r.back_cost??1,bots:r.bots??'mixed',require_account:r.require_account??false,play_style:r.play_style??'team',max_teams:r.max_teams??40,police_seat:r.police_seat??false};
   const sel=(n,l,o)=>`<label>${l}<select name="${n}">${o.map(([x,t])=>`<option value="${x}" ${String(v[n])===String(x)?'selected':''}>${t}</option>`).join('')}</select></label>`,num=(n,l,a,c,st=1)=>`<label>${l}<input name="${n}" type="number" min="${a}" max="${c}" step="${st}" value="${v[n]}"></label>`;
   return `<label>Game name<input name="name" maxlength="60" value="${esc(v.name)}"></label>
    ${sel('play_style','How people play',[['team','Live teams of 4'],['solo','Everyone solo with bots']])}
@@ -1206,6 +1258,7 @@ function settingsFields(r={}){
    ${num('order_secs','Seconds per order',10,120)}${num('hold_cost','Holding cost per bag',0,10,.1)}${num('back_cost','Backlog cost per bag',0,10,.1)}
    ${sel('bots','Bots',[['mixed','Average'],['smart','Disciplined expert'],['panic','Panicky rookie']])}
    ${num('max_teams','Maximum teams',1,49)}
+   ${sel('police_seat','Police player',[['false','Off'],['true','On: one player per team can raid on tips']])}
    ${sel('require_account','Who can join',[['false','Anyone with the code'],['true','Only people with an account']])}
    </div></details>`;
 }
@@ -1224,7 +1277,7 @@ async function renderDash(){
     const url=lastCreated?inviteURL(lastCreated):'';
     d.innerHTML=`${lastCreated?`<div class="created"><div><div>Your game is ready. Share this code:</div><span class="gamecode">${esc(lastCreated)}</span></div><span class="linktext">${esc(url)}</span><div class="authrow"><button class="btn" type="button" data-act="copy" data-code="${esc(lastCreated)}">Copy invite link</button><a class="btn alt" href="${esc(url)}">Play this game</a></div></div>`:''}
       <div class="dashcard"><h2>Create a game</h2><p style="margin:0">Pick a starting point. You can fine-tune it under More settings.</p>
-      <form class="dashform" id="gameForm" novalidate><label>Starting point<select id="gPreset">${presetOptions(false,['fbi'])}</select></label>${settingsFields()}
+      <form class="dashform" id="gameForm" novalidate><label>Starting point<select id="gPreset">${presetOptions(false,['fbi','cop'])}</select></label>${settingsFields()}
       <button class="btn" type="submit">Create game</button><p class="autherr" id="gErr" hidden></p></form></div>
       <div class="dashcard"><h2>Games you run</h2>${rooms.length?'':'<p>Games you create show up here with their results and settings.</p>'}${rooms.map(r=>gameCard(r,scores.filter(x=>x.room_code===r.code),teams.filter(x=>x.room_code===r.code))).join('')}</div>
       <div class="dashcard"><h2>Games you played</h2><div id="playedBox">Loading</div></div>`;
@@ -1316,15 +1369,17 @@ async function boot(){
     const r=rows[0];roomSeed=r.seed;online=true;roomClosed=r.status==='closed';needAccount=r.require_account;
     teamMode=r.play_style==='team';
     if(!teamMode){const k='mj_role_'+roomCode,saved=load(k);me=saved!==null?+saved:Math.floor(Math.random()*4);store(k,me);$('role').value=me}
-    roomCfg={visibility:r.visibility,lead:r.lead_time,heat:r.heat,demand:r.demand,weeks:r.weeks,secs:r.order_secs,hold:+r.hold_cost,back:+r.back_cost,bots:r.bots,label:r.name||'Narco Classic'};
+    roomCfg={visibility:r.visibility,lead:r.lead_time,heat:r.heat,demand:r.demand,weeks:r.weeks,secs:r.order_secs,hold:+r.hold_cost,back:+r.back_cost,bots:r.bots,police:r.police_seat,label:r.name||'Narco Classic'};
   }catch{
     roomSeed=Math.floor(Math.random()*1e9);$('roomState').textContent='Scoreboard offline, playing solo';
   }
   $('roomCode').textContent=roomCode;$('comp').textContent='mj-'+roomCode.toLowerCase();
   newGame();setView('game');await fetchBoard();if(missing)$('roomState').textContent='Code not found. You are in KUSH.';
   if(teamMode){
-    $('lobby').addEventListener('click',e=>{if(e.target.id==='joinTeam')joinTeam();if(e.target.id==='startTeam')sb('/rest/v1/rpc/start_team',{method:'POST',body:JSON.stringify({p_team:teamId,p_token:myToken})}).then(sync)});
-    if(load('mj_team_'+roomCode))await joinTeam();else renderLobby();
+    $('lobby').addEventListener('click',e=>{if(e.target.id==='joinTeam')joinTeam();if(e.target.id==='joinCop')joinPolice();if(e.target.id==='startTeam')sb('/rest/v1/rpc/start_team',{method:'POST',body:JSON.stringify({p_team:teamId,p_token:myToken})}).then(sync)});
+    const copTeam=load('mj_cop_'+roomCode);
+    if(copTeam&&roomCfg.police){teamId=copTeam;copMode=true;connectLive();await sync()}
+    else if(load('mj_team_'+roomCode))await joinTeam();else renderLobby();
   }
   setInterval(()=>{if(!document.hidden)fetchBoard()},teamMode?30000:12000);
 }
