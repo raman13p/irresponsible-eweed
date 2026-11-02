@@ -58,10 +58,6 @@ h1 svg{width:.95em;height:.95em;flex:none;fill:var(--kush)}
 .dashform details{grid-column:1/-1}
 .dashform details>summary{cursor:pointer;font-weight:700;padding:4px 0}
 .more{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding-top:8px}
-#cameo{cursor:pointer;position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:40;width:210px;background:#fff;padding:6px 6px 8px;box-shadow:4px 5px 0 #0005;transform:rotate(3deg);animation:popin .35s cubic-bezier(.2,1.6,.4,1)}
-#cameo img{display:block;width:100%;height:auto}
-#cameo p{margin:6px 2px 0;font:400 18px/1.1 var(--display);letter-spacing:.04em;color:var(--ink);text-align:center}
-@keyframes popin{from{transform:translateY(120%) rotate(12deg)}}
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
 .ctl label{display:flex;flex-direction:column;gap:3px;font-weight:700;font-size:13px}
 .ctl input,.ctl select{padding:7px;border:1px solid var(--line);background:#fff;color:var(--ink)}
@@ -329,7 +325,7 @@ footer{font-size:12.5px;color:var(--muted);text-align:center}
 </div>
 
 <div id="comic" hidden></div>
-<aside id="cameo" hidden aria-live="polite" title="Click to skip"><img src="assets/guest.jpg" alt="Special guest"><p id="cameoLine"></p></aside>
+
 <div id="authBox" class="modal" hidden></div>
 
 <script>
@@ -418,6 +414,7 @@ function scene(n){
   if(n.type==='fbi')return `<div class="scene police"><div class="big" style="color:var(--cop)">FBI!</div>${a('sad')}<div class="bars"></div><div class="crate">${crate('0','EMPTY')}</div></div>`;
   if(n.type==='seize')return `<div class="scene police"><div class="big">WEE-OO!</div><div class="crate">${crate(n.qty)}</div><div class="tape">SEIZED</div>${car}</div>`;
   if(n.type==='trouble')return `<div class="scene trouble">${burst()}<div class="big" style="color:var(--band)">${n.big}</div><div class="propbox">${PROPS[n.tier??3]}</div>${a(n.x?'x':'sad')}</div>`;
+  if(n.type==='guest')return `<div class="scene party"><div class="big" style="color:var(--kush)">${n.big}</div><img class="guest" src="${n.img}" alt="Special guest"><div class="dogcameo">${doggy()}</div></div>`;
   if(n.type==='done')return `<div class="scene done">${burst()}<img class="guest" src="assets/guest.jpg" alt="Special guest"><div class="big" style="color:var(--kush)">WEEK 42!</div><div class="dogcameo">${doggy()}</div></div>`;
   const leaves=[6,22,40,58,76,90].map((l,i)=>`<svg class="leafy" style="left:${l}%;animation-delay:-${i*.5}s" viewBox="-50 -52 100 100" aria-hidden="true">${blades}</svg>`).join('');
   return `<div class="scene party">${leaves}<div class="big" style="color:var(--kush)">${n.big}</div><img class="guest" src="assets/guest.jpg" alt="Special guest for 4/20"><div class="dogcameo">${doggy()}</div></div>`;
@@ -637,11 +634,11 @@ function newGame(){
 }
 let replaying=false;
 function momentChecks(){
-  const t=T.t[me],rush=T.news.find(n=>n.type==='fourtwenty');
+  const t=T.t[me],rush=queue.find(n=>n.type==='fourtwenty');
   cleanRun=t.back===0?cleanRun+1:0;
-  if(rush)moment('Rush week. Stay smooth.',true);
-  else if(T.news.some(n=>n.type==='lucky'&&n.tier===me))moment('Found bags. Nice.');
-  else if(cleanRun===6)moment('Six weeks with no backlog!');
+  if(rush)rush.song=SNOOP;
+  else if(T.news.some(n=>n.type==='lucky'&&n.tier===me))guestPopup('assets/guest.jpg','FOUND BAGS!','You found extra stock','Nice find. Keep it moving.',SNOOP);
+  else if(cleanRun===6)guestPopup('assets/guest.jpg','SIX CLEAN WEEKS!','Six weeks with no backlog','That is how it is done.',SNOOP);
   else surprise();
 }
 function startWeek(){
@@ -651,12 +648,11 @@ function startWeek(){
     say(`Wk ${week}: ${line}`,n.bad);
     if(n.major)queue.push(n);
   }
-  render();mcSay();showNext();
-  if(!replaying)momentChecks();
+  render();mcSay();if(!replaying)momentChecks();showNext();
   if(teamMode&&isLocked()&&!submitted)submitTeam();
 }
-const CAPS={fbi:['the whole stash, gone','federal problems','safety stock has left the building'],seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
-const LINES={fbi:'The feds took everything. Whole tier down, baby.',seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
+const CAPS={guest:['supply chain royalty','the lead time is over','nobody ordered this, but here we are'],fbi:['the whole stash, gone','federal problems','safety stock has left the building'],seize:['there goes my rent','the van was the whole plan'],raid:['nobody ordered a door','should have used the back door'],arrest:['he said it was oregano','he did not get the phone call'],shot:['this was not in the syllabus','that one is coming out of OPEX'],trouble:['the forecast did not see this','supply chain moment','lead time has left the chat'],fourtwenty:['everybody is a customer today'],done:['and scene']};
+const LINES={guest:'Special guest, baby. Show some respect.',fbi:'The feds took everything. Whole tier down, baby.',seize:'They took the bags, baby. Pipeline is lighter now.',raid:'Bad stash, bad vibes. Safety stock just walked out in handcuffs.',arrest:'One link down. Watch that backlog stack up.',shot:'Cousin Pintu is warming up. May the ordering gods help us.',trouble:'Not every problem wears a badge. Keep it moving.',fourtwenty:'Surprise rush. Do not chase it, baby.',done:'That is the game. Go look at what you did to the grower.'};
 const QUIET=['Order what you need, not what you fear.','Lead time is two weeks of pure suspense.','Remember the bags you already ordered.','Stay smooth. The bullwhip loves panic.','Backlog costs double. Stash costs half. Think on that.'];
 function mcSay(n){$('mcLine').textContent=n?(LINES[n.type]||QUIET[0]):QUIET[week%QUIET.length]}
 
@@ -709,32 +705,22 @@ function playTrack(src,ms){
   if(!clip.src.endsWith(src))clip.src=src;
   const id=++playId;clip.currentTime=0;clip.play().catch(()=>{if(id===playId)endClip(false)});clipStop=setTimeout(()=>endClip(),ms);
 }
-function showCameo(img,line,ms=11000){
-  const m=$('cameo');m.querySelector('img').src=img;$('cameoLine').textContent=line;m.hidden=false;clearTimeout(m._t);m._t=setTimeout(()=>{m.hidden=true},ms);
-}
+function guestPopup(img,big,title,body,song){queue.push({type:'guest',img,big,title,body,song})}
 function surprise(){
-  /* a photo and song are due every 3 to 5 weeks, on the first week that is not a crime moment. Crime moments sometimes get a song alone */
-  if(clipOn)return;
+  /* a photo and song are due every 3 to 5 weeks, on the first week that is not a crime moment. Crime popups sometimes get a song alone */
   const n=T.news.find(x=>['free','arrest','shot','fbi'].includes(x.type)),crime=n&&n.type!=='free';
-  const song=pool=>{const src=pick1(pool.filter(x=>x!==lastTrack));lastTrack=src;playTrack(src,18000)};
-  if(crime){if(Math.random()<.3)song(n.type==='shot'?NO_SHOT:TRACKS);return}
+  const song=pool=>{const src=pick1(pool.filter(x=>x!==lastTrack));lastTrack=src;return src};
+  if(crime){const q=queue.find(x=>['arrest','shot','fbi'].includes(x.type));if(q&&Math.random()<.3)q.song=song(q.type==='shot'?NO_SHOT:TRACKS);return}
   if(week<nextSurprise)return;
   nextSurprise=week+3+Math.floor(Math.random()*3);
-  if(n?.jail)showCameo(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'Straight outta jail!',18000);
-  else{const img=pick1(PARTY.filter(x=>x!==lastCameo));lastCameo=img;showCameo(img,pick1(['Special guest in the house!','Keep it moving.','Stay smooth out there.','Good week. Enjoy it.']),18000)}
-  song(TRACKS);
+  if(n?.jail)return guestPopup(Math.random()<.4?'assets/cameos/compton.jpg':pick1(CAMEOS),'STRAIGHT OUTTA JAIL!',`${TIERS[n.tier].name} is back on the street`,'Business reopens next week. Watch the stock that piled up.',song(TRACKS));
+  const img=pick1(PARTY.filter(x=>x!==lastCameo));lastCameo=img;
+  guestPopup(img,'SPECIAL GUEST!',pick1(['A special guest dropped by','Look who is in the supply chain','Guest appearance this week']),pick1(['Keep it moving.','Stay smooth out there.','Good week. Enjoy it.']),song(TRACKS));
 }
-function stopMoment(){endClip();$('cameo').hidden=true}
+function stopMoment(){endClip()}
 function endClip(hide=true){
-  clearTimeout(clipStop);if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;if(hide)$('cameo').hidden=true;
+  clearTimeout(clipStop);if(!clipOn)return;clipOn=false;clip.pause();clip.volume=.9;
   if(soundOn){bus.gain.value=.55;nextT=ac.currentTime+.05;music.play().then(()=>{musicOn=true}).catch(()=>{musicOn=false})}
-}
-function moment(line,big=false){
-  /* Snoop moment: the photo slides in, background stops and the song plays for 11 seconds */
-  if(!big&&lastMoment&&week-lastMoment<3)return;
-  lastMoment=week;
-  showCameo('assets/guest.jpg',line);
-  playTrack(SNOOP,11000);
 }
 function sting(type){
   if(!soundOn||type==='fourtwenty')return;
@@ -745,13 +731,14 @@ function sting(type){
 }
 
 function showNext(){
+  endClip();
   if(!queue.length){$('comic').hidden=true;if(!done&&!isLocked())$('orderQty')?.focus();return}
   const n=queue.shift(),c=$('comic');
   const caps=CAPS[n.type]||CAPS.trouble,cap=caps[week%caps.length],art=scene(n).replace(/<\/div>$/,`<span class="loopbadge">LOOP</span><div class="vinecap">${cap}</div></div>`);
-  sting(n.type);mcSay(n);
+  sting(n.type);mcSay(n);if(n.song)playTrack(n.song,14000);
   c.innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${n.title}">${art}<div class="panelbody"><h3>${n.title}</h3><p>${n.body}</p><button class="btn" id="dismiss" type="button">Skip</button></div></div>`;
   c.hidden=false;
-  const stamp=++comicStamp;setTimeout(()=>{if(stamp===comicStamp&&!c.hidden)showNext()},n.type==='fourtwenty'&&!teamMode?11000:n.type==='done'?11000:5000);
+  const stamp=++comicStamp;setTimeout(()=>{if(stamp===comicStamp&&!c.hidden)showNext()},n.song?11500:5000);
 }
 const TIPS=['Order what you sell, then adjust slowly.','Your order takes time to arrive. Count what is already coming.','Big orders today become big piles of stock later.','Holding costs less than owing, so keep a small buffer.','Change orders in small steps. Upstream copies every jump.'];
 function hintText(){
@@ -916,8 +903,8 @@ function render(){renderBoard();renderResults();renderTab();$('statusbar').textC
 function finishGame(){
   done=true;busy=false;tab='Debrief';saveReview();report();render();
   const place=ranks().findIndex(r=>r.you)+1,who=teamInfo?.name||'Team420';
-  queue.push({type:'done',tier:me,title:`${who} finished ${place} of ${BOTS.length+1}`,body:`Team cost: $${money(T.cost.at(-1))}. Police took ${T.lost} bags and shrinkage took ${T.shrink}. Check the debrief for the bullwhip damage.`});
-  showNext();moment(`Week ${LAST}. That is the game.`,true);
+  queue.push({type:'done',song:SNOOP,tier:me,title:`${who} finished ${place} of ${BOTS.length+1}`,body:`Team cost: $${money(T.cost.at(-1))}. Police took ${T.lost} bags and shrinkage took ${T.shrink}. Check the debrief for the bullwhip damage.`});
+  showNext();
 }
 function submit(){
   if(teamMode){if(teamInfo?.paused)return;return submitTeam()}
@@ -939,7 +926,6 @@ $('board').addEventListener('submit',e=>{e.preventDefault();submit()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab();if(tab==='My Games')historyHTML().then(h=>{historyCache=h;if(tab==='My Games')renderTab()})}});
 $('comic').addEventListener('click',e=>{if(e.target.closest('.panel')){comicStamp++;stopMoment();showNext()}});
 $('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Resume':'Pause'});
-$('cameo').addEventListener('click',stopMoment);
 $('restart').addEventListener('click',()=>{stopMoment();newGame();fetchBoard()});
 const presetOptions=(notes,skip=[])=>{const groups={};Object.entries(PRESETS).forEach(([k,p])=>{if(skip.includes(k))return;(groups[p.group||'Mary Jane simulations']=groups[p.group||'Mary Jane simulations']||[]).push(`<option value="${k}">${p.label}${notes?': '+p.note:''}</option>`)});return Object.entries(groups).map(([g,o])=>`<optgroup label="${g}">${o.join('')}</optgroup>`).join('')};
 $('mode').innerHTML=$('homeMode').innerHTML=presetOptions(true);$('homeMode').value='basic1';
